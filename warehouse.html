@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kho & đơn hàng — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Kho & đơn hàng</h1><p>Tồn kho theo lô, cảnh báo tồn lâu & sắp hết hạn, quản lý đơn hàng nội địa và xuất khẩu.</p></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3>Đơn hàng theo trạng thái</h3></div><div class="card__body"><canvas id="chOrder" height="180"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Tiêu thụ theo thị trường</h3></div><div class="card__body"><canvas id="chMarket" height="180"></canvas></div></div>
+    </div>
+    <div class="tabs"><div class="tab active" data-tab="inv">Tồn kho</div><div class="tab" data-tab="ord">Đơn hàng</div></div>
+    <div id="col"></div>
+  </div></div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('warehouse', 'Kho & đơn hàng', 'Warehouse & orders');</script>
+  <script>
+  const H = TG.h;
+  const cfgInv = {
+    data: 'inventory', icon: 'warehouse', searchPlaceholder: 'Tìm sản phẩm, lô, vị trí…',
+    search: ['id', 'product', 'lot', 'location'],
+    kpis: [
+      { icon: 'boxes-stacked', label: 'Dòng tồn kho', calc: r => r.length },
+      { icon: 'cubes', label: 'Tổng tồn (gói)', calc: r => r.reduce((s, x) => s + x.qty, 0) },
+      { icon: 'coins', label: 'Giá trị tồn (tr.đ)', calc: r => Math.round(r.reduce((s, x) => s + x.value, 0) / 1e6) },
+      { icon: 'lock', label: 'Lô bị khóa/giữ', calc: r => r.filter(x => x.held).length },
+    ],
+    filters: [{ key: 'status', label: 'Trạng thái' }],
+    sort: [{ key: 'qty', label: 'Số lượng ↓', dir: 'desc' }],
+    columns: [
+      { key: 'product', label: 'Sản phẩm', render: r => `${r.product}<div class="cell-muted mono" style="font-size:11px">${r.lot}</div>` },
+      { key: 'qty', label: 'Tồn', render: r => `<b>${H.n(r.qty)}</b> gói` },
+      { key: 'location', label: 'Vị trí', cls: 'mono', render: r => r.location },
+      { key: 'expDate', label: 'HSD', cls: 'cell-muted', render: r => r.expDate },
+      { key: 'ageDays', label: 'Tồn (ngày)', render: r => r.ageDays > 150 ? `<span class="chip amber">${r.ageDays}</span>` : r.ageDays },
+      { key: 'status', label: 'Trạng thái', render: r => H.statusChip(r.status) },
+    ],
+    detailTitle: r => r.product,
+    detail: r => `<div class="kv">
+      <div class="item"><span>Sản phẩm</span><b>${r.product}</b></div><div class="item"><span>Lô</span><b class="mono">${r.lot}</b></div>
+      <div class="item"><span>Số lượng</span><b>${H.n(r.qty)} gói</b></div><div class="item"><span>Giá trị</span><b>${H.money(r.value)} đ</b></div>
+      <div class="item"><span>Vị trí lưu</span><b>${r.location}</b></div><div class="item"><span>Hạn sử dụng</span><b>${r.expDate}</b></div>
+      <div class="item"><span>Tồn kho</span><b>${r.ageDays} ngày</b></div><div class="item"><span>Trạng thái</span><b>${r.status}</b></div>
+    </div>${r.held ? '<div class="chip red" style="margin-top:12px"><i class="fa-solid fa-lock"></i> Lô đang bị khóa do liên quan mẻ không đạt / thu hồi</div>' : ''}`,
+  };
+  const cfgOrd = {
+    data: 'orders', icon: 'truck', searchPlaceholder: 'Tìm khách hàng, sản phẩm…',
+    search: ['id', 'customer', 'product'],
+    kpis: [
+      { icon: 'file-invoice', label: 'Tổng đơn', calc: r => r.length },
+      { icon: 'truck-fast', label: 'Đang giao', calc: r => r.filter(x => x.status === 'Đang giao').length },
+      { icon: 'earth-americas', label: 'Đơn xuất khẩu', calc: r => r.filter(x => x.market === 'Xuất khẩu').length },
+      { icon: 'coins', label: 'Doanh thu (tr.đ)', calc: r => Math.round(r.reduce((s, x) => s + x.value, 0) / 1e6) },
+    ],
+    filters: [{ key: 'status', label: 'Trạng thái' }, { key: 'market', label: 'Thị trường' }],
+    sort: [{ key: 'value', label: 'Giá trị ↓', dir: 'desc' }],
+    columns: [
+      { key: 'id', label: 'Mã đơn', cls: 'mono', render: r => r.id },
+      { key: 'customer', label: 'Khách hàng', render: r => `${r.customer}<div class="cell-muted" style="font-size:11px">${r.product}</div>` },
+      { key: 'qty', label: 'SL', render: r => `${H.n(r.qty)} gói` },
+      { key: 'value', label: 'Giá trị', render: r => `<b>${H.money(r.value)}</b> đ` },
+      { key: 'market', label: 'Thị trường', render: r => `<span class="chip ${r.market === 'Xuất khẩu' ? 'blue' : 'gray'}">${r.market}</span>` },
+      { key: 'status', label: 'Trạng thái', render: r => H.statusChip(r.status) },
+    ],
+    detailTitle: r => 'Đơn hàng ' + r.id,
+    detail: r => `<div class="kv">
+      <div class="item"><span>Khách hàng</span><b>${r.customer}</b></div><div class="item"><span>Sản phẩm</span><b>${r.product}</b></div>
+      <div class="item"><span>Số lượng</span><b>${H.n(r.qty)} gói</b></div><div class="item"><span>Giá trị</span><b>${H.money(r.value)} đ</b></div>
+      <div class="item"><span>Ngày đặt</span><b>${r.orderDate}</b></div><div class="item"><span>Ngày giao</span><b>${r.deliveryDate}</b></div>
+      <div class="item"><span>Thị trường</span><b>${r.market}</b></div><div class="item"><span>Lô xuất</span><b class="mono">${r.lot}</b></div>
+    </div><a class="btn btn--ghost btn--sm" style="margin-top:12px" href="genealogy.html?batch=${r.lot}"><i class="fa-solid fa-qrcode"></i> Hồ sơ truy xuất lô</a>`,
+  };
+  function load(tab) { document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab)); TG.collection('#col', tab === 'inv' ? cfgInv : cfgOrd); }
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => load(t.dataset.tab));
+  load('inv');
+
+  (async () => {
+    TG.applyChartDefaults(); const T = TG.chartTheme();
+    const orders = await TG.api('orders');
+    const byStatus = {}; orders.forEach(o => byStatus[o.status] = (byStatus[o.status] || 0) + 1);
+    new Chart('chOrder', { type: 'doughnut', data: { labels: Object.keys(byStatus), datasets: [{ data: Object.values(byStatus), backgroundColor: T.palette, borderWidth: 0, hoverOffset: 8 }] }, options: { cutout: '60%', plugins: { legend: { position: 'right' } } } });
+    const byMarket = {}; orders.forEach(o => byMarket[o.market] = (byMarket[o.market] || 0) + o.value / 1e6);
+    new Chart('chMarket', { type: 'bar', data: { labels: Object.keys(byMarket), datasets: [{ data: Object.values(byMarket).map(v => Math.round(v)), backgroundColor: [T.green, T.blue], borderRadius: 7, maxBarThickness: 60 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: T.grid }, title: { display: true, text: 'triệu đồng' } } } } });
+  })();
+  </script>
+</body>
+</html>

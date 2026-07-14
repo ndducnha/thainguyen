@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thu hoạch & lô nguyên liệu — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Thu hoạch & lô nguyên liệu</h1><p>Quản lý lô thu hoạch → gộp/tách thành lô nguyên liệu → theo dõi quan hệ cha–con và giao nhận.</p></div>
+    <div class="tabs"><div class="tab active" data-tab="hrv">Lô thu hoạch</div><div class="tab" data-tab="mat">Lô nguyên liệu</div></div>
+    <div id="col"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('harvest', 'Thu hoạch & lô nguyên liệu', 'Harvest & material lots');</script>
+  <script>
+  const H = TG.h;
+  const cfgHrv = {
+    data: 'harvest_lots', icon: 'wheat-awn', searchPlaceholder: 'Tìm mã lô, vùng, người thu hoạch…',
+    search: ['id', 'regionName', 'harvester', 'actorName'],
+    kpis: [
+      { icon: 'wheat-awn', label: 'Lô thu hoạch', calc: r => r.length },
+      { icon: 'weight-hanging', label: 'Tổng SL (tấn)', calc: r => Math.round(r.reduce((s, x) => s + x.qty, 0) / 1000), d: 0 },
+      { icon: 'circle-question', label: 'Chưa rõ nguồn gốc', calc: r => r.filter(x => x.noRegion).length },
+      { icon: 'book', label: 'Thiếu nhật ký', calc: r => r.filter(x => x.noLog).length },
+    ],
+    filters: [{ key: 'district', label: 'Tất cả huyện' }, { key: 'quality', label: 'Chất lượng' }, { key: 'method', label: 'Phương pháp' }],
+    sort: [{ key: 'qty', label: 'Sản lượng ↓', dir: 'desc' }],
+    columns: [
+      { key: 'id', label: 'Mã lô', cls: 'mono', render: r => r.id },
+      { key: 'regionName', label: 'Vùng trồng', render: r => `${r.regionName}<div class="cell-muted" style="font-size:11px">${r.district}</div>` },
+      { key: 'date', label: 'Thu hoạch', cls: 'cell-muted', render: r => r.date },
+      { key: 'qty', label: 'Sản lượng', render: r => `<b>${H.n(r.qty)}</b> kg` },
+      { key: 'quality', label: 'Chất lượng', render: r => H.statusChip(r.quality) },
+      { key: 'valid', label: 'Truy xuất', render: r => r.valid ? '<span class="chip"><i class="fa-solid fa-link"></i> Đầy đủ</span>' : '<span class="chip red"><i class="fa-solid fa-link-slash"></i> Thiếu</span>' },
+    ],
+    detailTitle: r => 'Lô thu hoạch ' + r.id,
+    detail: r => `
+      <div class="flow" style="margin-bottom:16px">
+        <div class="flow-step done"><div class="flow-ic"><i class="fa-solid fa-seedling"></i></div><b>Vùng trồng</b><span>${r.regionName}</span></div>
+        <div class="flow-step done"><div class="flow-ic"><i class="fa-solid fa-hand-holding"></i></div><b>Thu hoạch</b><span>${r.date.split(' ')[0]}</span></div>
+        <div class="flow-step ${r.materialLotId ? 'done' : ''}"><div class="flow-ic"><i class="fa-solid fa-boxes-stacked"></i></div><b>Lô nguyên liệu</b><span>${r.materialLotId || 'Chưa gộp'}</span></div>
+      </div>
+      <div class="kv">
+        <div class="item"><span>Diện tích thu hoạch</span><b>${r.areaHarvested} ha</b></div><div class="item"><span>Phương pháp</span><b>${r.method}</b></div>
+        <div class="item"><span>Sản lượng</span><b>${H.n(r.qty)} kg</b></div><div class="item"><span>Độ ẩm</span><b>${r.moisture}%</b></div>
+        <div class="item"><span>Người thu hoạch</span><b>${r.harvester}</b></div><div class="item"><span>Điểm giao nhận</span><b>${r.handover}</b></div>
+        <div class="item"><span>Đơn vị tiếp nhận</span><b>${r.receiver}</b></div><div class="item"><span>Phương tiện</span><b class="mono">${r.vehicle}</b></div>
+      </div>
+      ${!r.valid ? `<div class="chip red" style="margin-top:12px"><i class="fa-solid fa-triangle-exclamation"></i> ${r.noRegion ? 'Lô chưa xác định vùng trồng' : 'Vùng chưa có nhật ký số đầy đủ'}</div>` : ''}
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="btn btn--primary btn--sm" onclick="TG.toast('Đã gộp lô vào lô nguyên liệu mới','boxes-stacked')"><i class="fa-solid fa-object-group"></i> Gộp lô</button>
+        <button class="btn btn--ghost btn--sm" onclick="TG.toast('Đã tách lô thành 2 lô con','object-ungroup')"><i class="fa-solid fa-object-ungroup"></i> Tách lô</button>
+        ${r.regionId ? `<a class="btn btn--ghost btn--sm" href="region-profile.html?id=${r.regionId}"><i class="fa-solid fa-folder-open"></i> Vùng trồng</a>` : ''}
+      </div>`,
+  };
+  const cfgMat = {
+    data: 'material_lots', icon: 'boxes-stacked', searchPlaceholder: 'Tìm lô nguyên liệu, cơ sở…',
+    search: ['id', 'regionName', 'processorName'],
+    kpis: [
+      { icon: 'boxes-stacked', label: 'Lô nguyên liệu', calc: r => r.length },
+      { icon: 'weight-hanging', label: 'Khối lượng (tấn)', calc: r => Math.round(r.reduce((s, x) => s + x.qtyIn, 0) / 1000) },
+      { icon: 'industry', label: 'Đã chế biến', calc: r => r.filter(x => x.batchId).length },
+      { icon: 'link', label: 'Truy xuất đầy đủ', calc: r => r.filter(x => x.valid).length },
+    ],
+    filters: [{ key: 'district', label: 'Tất cả huyện' }, { key: 'status', label: 'Trạng thái' }],
+    sort: [{ key: 'qtyIn', label: 'Khối lượng ↓', dir: 'desc' }],
+    columns: [
+      { key: 'id', label: 'Mã lô NL', cls: 'mono', render: r => r.id },
+      { key: 'regionName', label: 'Nguồn gốc', render: r => `${r.regionName}<div class="cell-muted" style="font-size:11px">${r.harvestLotIds.length} lô thu hoạch</div>` },
+      { key: 'processorName', label: 'Cơ sở chế biến', render: r => r.processorName },
+      { key: 'qtyIn', label: 'Khối lượng', render: r => `<b>${H.n(r.qtyIn)}</b> kg` },
+      { key: 'status', label: 'Trạng thái', render: r => H.statusChip(r.status) },
+    ],
+    detailTitle: r => 'Lô nguyên liệu ' + r.id,
+    detail: r => `<div class="kv">
+        <div class="item"><span>Vùng trồng</span><b>${r.regionName}</b></div><div class="item"><span>Cơ sở chế biến</span><b>${r.processorName}</b></div>
+        <div class="item"><span>Khối lượng</span><b>${H.n(r.qtyIn)} kg</b></div><div class="item"><span>Giống chè</span><b>${r.variety}</b></div>
+        <div class="item"><span>Độ ẩm</span><b>${r.moisture}%</b></div><div class="item"><span>Mẻ chế biến</span><b>${r.batchId || 'Chưa chế biến'}</b></div>
+      </div>
+      <div class="item" style="margin-top:8px"><span>Gồm các lô thu hoạch</span><b class="mono" style="font-size:12px">${r.harvestLotIds.join(', ')}</b></div>
+      <a class="btn btn--primary btn--sm" style="margin-top:12px" href="genealogy.html?lot=${r.id}"><i class="fa-solid fa-sitemap"></i> Xem cây truy xuất</a>`,
+  };
+  let cur = 'hrv';
+  function load(tab) { cur = tab; document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab)); TG.collection('#col', tab === 'hrv' ? cfgHrv : cfgMat); }
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => load(t.dataset.tab));
+  load('hrv');
+  </script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Truy xuất nguồn gốc — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="content">
+      <div class="page-head"><h1>Truy xuất nguồn gốc sản phẩm chè</h1><p>Mỗi lô sản phẩm gắn mã QR — nhấn để xem hành trình từ nương chè đến tay người tiêu dùng.</p></div>
+      <div class="toolbar">
+        <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="q" placeholder="Tìm sản phẩm, mã QR, vùng chè…"></div>
+        <span class="count-pill">Có <b id="cnt">0</b> mã QR sản phẩm</span>
+      </div>
+      <div class="qr-grid" id="grid"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modal" onclick="if(event.target===this)this.classList.remove('open')">
+    <div class="modal" style="max-width:520px">
+      <div class="modal__head">
+        <div style="display:flex;align-items:center;gap:10px"><div class="sidebar__logo"><i class="fa-solid fa-qrcode"></i></div><b>Truy xuất nguồn gốc</b></div>
+        <button class="icon-btn" onclick="document.getElementById('modal').classList.remove('open')"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal__body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>TG.mount('traceability', 'Truy xuất nguồn gốc', 'Product traceability');</script>
+  <script src="traceability.js"></script>
+</body>
+</html>

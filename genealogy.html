@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Truy xuất chuỗi — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Truy xuất chuỗi (Genealogy)</h1><p>Truy ngược & truy xuôi toàn chuỗi: Sản phẩm ⇄ Mẻ ⇄ Lô nguyên liệu ⇄ Lô thu hoạch ⇄ Vùng trồng ⇄ Hộ.</p></div>
+    <div class="toolbar"><div class="search-box" style="min-width:320px"><i class="fa-solid fa-barcode"></i><input id="q" placeholder="Nhập mã sản phẩm / mẻ / lô (VD: TN-PRD-00001)…"></div><button class="btn btn--primary" id="go"><i class="fa-solid fa-sitemap"></i> Truy xuất</button></div>
+    <div id="out"><div class="loader"><div class="spinner"></div></div></div>
+  </div></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('genealogy', 'Truy xuất chuỗi', 'Product genealogy');</script>
+  <script src="genealogy.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cài đặt — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="content">
+      <div class="page-head"><h1>Cài đặt hệ thống</h1><p>Tùy chỉnh giao diện và thông tin nền tảng (bản demo).</p></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">
+        <div class="card"><div class="card__head"><h3><i class="fa-solid fa-palette"></i> Giao diện</h3></div>
+          <div class="card__body">
+            <div class="layer-toggle"><span><i class="fa-solid fa-moon"></i> Chế độ tối (Dark mode)</span><label class="switch"><input type="checkbox" id="darkTgl"><span class="slider"></span></label></div>
+            <div class="layer-toggle"><span><i class="fa-solid fa-wand-magic-sparkles"></i> Hiệu ứng chuyển động</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+            <div class="layer-toggle"><span><i class="fa-solid fa-language"></i> Ngôn ngữ: Tiếng Việt</span><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></div>
+          </div>
+        </div>
+        <div class="card"><div class="card__head"><h3><i class="fa-solid fa-building-columns"></i> Đơn vị quản lý</h3></div>
+          <div class="card__body"><div class="info-list" style="grid-template-columns:1fr">
+            <div class="item"><span>Cơ quan</span><b>Sở NN &amp; PTNT tỉnh Thái Nguyên</b></div>
+            <div class="item"><span>Nền tảng</span><b>Thai Nguyen Digital Tea GIS Platform</b></div>
+            <div class="item"><span>Phiên bản</span><b>v1.0 — Prototype Demo</b></div>
+            <div class="item"><span>Nguồn dữ liệu</span><b>JSON mô phỏng (/data)</b></div>
+          </div></div>
+        </div>
+        <div class="card"><div class="card__head"><h3><i class="fa-solid fa-database"></i> Dữ liệu</h3></div>
+          <div class="card__body" id="dataStats"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script>TG.mount('settings', 'Cài đặt', 'System settings');
+    (async function(){
+      const t=document.getElementById('darkTgl'); t.checked=document.documentElement.getAttribute('data-theme')==='dark';
+      t.addEventListener('change',()=>toggleTheme());
+      const names=[['tea_regions','Vùng chè'],['farmers','Hộ dân'],['cooperatives','HTX'],['companies','Doanh nghiệp'],['uav','Chuyến bay UAV'],['satellite','Cảnh vệ tinh'],['traceability','Mã QR']];
+      const rows=await Promise.all(names.map(async n=>[n[1],(await TG.api(n[0])).length]));
+      document.getElementById('dataStats').innerHTML='<div class="info-list" style="grid-template-columns:1fr 1fr">'+rows.map(r=>`<div class="item"><span>${r[0]}</span><b>${TG.h.n(r[1])} bản ghi</b></div>`).join('')+'</div>';
+    })();
+  </script>
+</body>
+</html>

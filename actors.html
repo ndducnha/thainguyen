@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chủ thể sản xuất — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Chủ thể sản xuất</h1><p>Hộ dân, tổ hợp tác, HTX, doanh nghiệp, cơ sở chế biến & đóng gói — điểm tuân thủ và mức cập nhật dữ liệu.</p></div>
+    <div class="card reveal" style="margin-bottom:18px"><div class="card__head"><h3><i class="fa-solid fa-diagram-project"></i> Mạng liên kết chuỗi giá trị</h3><span class="muted">Hộ dân → HTX → Doanh nghiệp → Chế biến → Sản phẩm</span></div>
+      <div class="card__body"><canvas id="net" height="220"></canvas></div></div>
+    <div id="col"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('actors', 'Chủ thể sản xuất', 'Production actors');</script>
+  <script>
+  const H = TG.h;
+  const TYPE = { household: { l: 'Hộ sản xuất', ic: 'user' }, htx: { l: 'Hợp tác xã', ic: 'people-group' }, company: { l: 'Doanh nghiệp', ic: 'building' }, processor: { l: 'Cơ sở chế biến', ic: 'industry' } };
+  TG.collection('#col', {
+    data: 'actors', icon: 'users-gear', searchPlaceholder: 'Tìm tên, mã chủ thể…',
+    search: ['id', 'name', 'district', 'rep'],
+    kpis: [
+      { icon: 'user', label: 'Hộ sản xuất', calc: r => r.filter(x => x.type === 'household').length },
+      { icon: 'people-group', label: 'Hợp tác xã', calc: r => r.filter(x => x.type === 'htx').length },
+      { icon: 'building', label: 'Doanh nghiệp', calc: r => r.filter(x => x.type === 'company').length },
+      { icon: 'industry', label: 'Cơ sở chế biến', calc: r => r.filter(x => x.type === 'processor').length },
+    ],
+    filters: [{ key: 'type', label: 'Loại hình', options: ['household', 'htx', 'company', 'processor'] }, { key: 'district', label: 'Địa bàn' }, { key: 'status', label: 'Trạng thái' }, { key: 'dataUpdate', label: 'Cập nhật DL' }],
+    sort: [{ key: 'compliance', label: 'Điểm tuân thủ ↓', dir: 'desc' }],
+    columns: [
+      { key: 'id', label: 'Mã', cls: 'mono', render: r => r.id },
+      { key: 'name', label: 'Tên chủ thể', render: r => `<span class="cell-strong"><i class="fa-solid fa-${(TYPE[r.type] || {}).ic || 'user'}" style="color:var(--green-600);width:16px"></i> ${r.name}</span><div class="cell-muted" style="font-size:11px">${(TYPE[r.type] || {}).l || r.type}</div>` },
+      { key: 'district', label: 'Địa bàn', render: r => r.district },
+      { key: 'rep', label: 'Đại diện', render: r => r.rep },
+      { key: 'compliance', label: 'Tuân thủ', render: r => `<div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:${r.compliance}%"></i></div><b>${r.compliance}</b></div>` },
+      { key: 'dataUpdate', label: 'Cập nhật', render: r => H.statusChip(r.dataUpdate) },
+      { key: 'status', label: 'TT', render: r => H.statusChip(r.status) },
+    ],
+    detailTitle: r => r.name,
+    detail: r => `<div class="badges" style="margin-bottom:12px"><span class="chip"><i class="fa-solid fa-${(TYPE[r.type] || {}).ic}"></i> ${(TYPE[r.type] || {}).l}</span>${H.statusChip(r.status)}${r.ocop ? H.ocopChip(r.ocop) : ''}</div>
+      <div class="kv">
+        <div class="item"><span>Mã định danh</span><b class="mono">${r.id}</b></div><div class="item"><span>Địa chỉ</span><b>${r.address}</b></div>
+        <div class="item"><span>Người đại diện</span><b>${r.rep}</b></div><div class="item"><span>Liên hệ</span><b>${r.phone}</b></div>
+        <div class="item"><span>Điểm tuân thủ</span><b>${r.compliance}/100</b></div><div class="item"><span>Mức cập nhật DL</span><b>${r.dataUpdate}</b></div>
+        ${r.members ? `<div class="item"><span>Thành viên</span><b>${r.members}</b></div>` : ''}${r.capacity ? `<div class="item"><span>Công suất</span><b>${H.n(r.capacity)} tấn/năm</b></div>` : ''}
+        ${r.purchaseVolume ? `<div class="item"><span>Thu mua</span><b>${H.n(r.purchaseVolume)} tấn</b></div>` : ''}${r.area ? `<div class="item"><span>Diện tích</span><b>${r.area} ha</b></div>` : ''}
+        <div class="item"><span>Tham gia</span><b>${r.joined}</b></div>
+      </div>`,
+  });
+
+  // network graph
+  (async () => {
+    const cv = document.getElementById('net'); const dpr = window.devicePixelRatio || 1;
+    function draw() {
+      const w = cv.clientWidth, h = 220; cv.width = w * dpr; cv.height = h * dpr; const c = cv.getContext('2d'); c.scale(dpr, dpr);
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      const cols = [{ x: .08, n: 6, l: 'Hộ dân', col: '#84cc16', ic: '' }, { x: .32, n: 4, l: 'HTX', col: '#16a34a' }, { x: .56, n: 3, l: 'Doanh nghiệp', col: '#0ea5a4' }, { x: .78, n: 3, l: 'Chế biến', col: '#3b82f6' }, { x: .95, n: 4, l: 'Sản phẩm', col: '#f59e0b' }];
+      const pts = cols.map(cl => Array.from({ length: cl.n }, (_, i) => ({ x: cl.x * w, y: 34 + (i + .5) * (h - 60) / cl.n, col: cl.col })));
+      c.clearRect(0, 0, w, h);
+      // links
+      c.strokeStyle = dark ? 'rgba(255,255,255,.09)' : 'rgba(16,36,27,.09)'; c.lineWidth = 1;
+      for (let k = 0; k < pts.length - 1; k++) pts[k].forEach(a => pts[k + 1].forEach(b => { if (Math.random() > .45) { c.beginPath(); c.moveTo(a.x, a.y); c.bezierCurveTo((a.x + b.x) / 2, a.y, (a.x + b.x) / 2, b.y, b.x, b.y); c.stroke(); } }));
+      // nodes
+      pts.forEach((col, ci) => { col.forEach(p => { c.beginPath(); c.arc(p.x, p.y, 8, 0, 7); c.fillStyle = p.col; c.fill(); c.strokeStyle = dark ? '#12211a' : '#fff'; c.lineWidth = 2; c.stroke(); }); c.fillStyle = dark ? '#9db3a7' : '#52655b'; c.font = '600 11px Be Vietnam Pro'; c.textAlign = 'center'; c.fillText(cols[ci].l, cols[ci].x * w, 18); });
+    }
+    draw(); window.addEventListener('resize', H.debounce(draw, 200)); window.addEventListener('themechange', () => setTimeout(draw, 50));
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hợp tác xã — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="content">
+      <div class="page-head"><h1>Quản lý Hợp tác xã chè</h1><p>25 HTX chè tiêu biểu — thành viên, diện tích quản lý, sản lượng và người đại diện.</p></div>
+      <div class="grid stats-grid" id="miniStats" style="margin-bottom:18px"></div>
+      <div class="toolbar">
+        <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="q" placeholder="Tìm HTX, người đại diện…"></div>
+        <select class="select" id="fDistrict"><option value="">Tất cả huyện</option></select>
+        <select class="select" id="sort"><option value="yield">Sản lượng ↓</option><option value="members">Thành viên ↓</option><option value="manageArea">Diện tích ↓</option><option value="name">Tên A→Z</option></select>
+        <span class="count-pill">Hiển thị <b id="cnt">0</b> HTX</span>
+      </div>
+      <div class="grid" id="cards" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))"></div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script>TG.mount('cooperatives', 'Hợp tác xã', 'Cooperative registry');</script>
+  <script src="cooperatives.js"></script>
+</body>
+</html>

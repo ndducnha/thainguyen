@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lộ trình 2026–2030 — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+  <style>
+    .rm { position: relative; padding-left: 40px; }
+    .rm::before { content: ''; position: absolute; left: 15px; top: 10px; bottom: 10px; width: 3px; background: linear-gradient(var(--green-500), var(--accent)); border-radius: 3px; }
+    .rm-item { position: relative; margin-bottom: 26px; }
+    .rm-item::before { content: ''; position: absolute; left: -32px; top: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--grad); border: 3px solid var(--surface); box-shadow: 0 0 0 2px var(--green-300); }
+    .rm-year { display: inline-block; font-family: var(--font); font-weight: 800; font-size: 22px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 10px; }
+    .rm-tasks { display: grid; grid-template-columns: repeat(auto-fit,minmax(220px,1fr)); gap: 10px; }
+    .rm-task { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; display: flex; gap: 10px; align-items: center; }
+    .rm-task i { color: var(--green-600); }
+  </style>
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Lộ trình triển khai 2026–2030</h1><p>Chiến lược chuyển đổi số ngành chè Thái Nguyên theo 5 giai đoạn.</p></div>
+    <div class="grid stats-grid" style="margin-bottom:24px">
+      <div class="stat"><div class="stat__icon"><i class="fa-solid fa-flag-checkered"></i></div><div class="stat__value">5</div><div class="stat__label">Giai đoạn (2026–2030)</div></div>
+      <div class="stat"><div class="stat__icon"><i class="fa-solid fa-draw-polygon"></i></div><div class="stat__value">100%</div><div class="stat__label">Mục tiêu số hóa vùng trồng</div></div>
+      <div class="stat"><div class="stat__icon"><i class="fa-solid fa-microchip"></i></div><div class="stat__value">IOC</div><div class="stat__label">Trung tâm điều hành</div></div>
+      <div class="stat"><div class="stat__icon"><i class="fa-solid fa-robot"></i></div><div class="stat__value">AI</div><div class="stat__label">Cảnh báo & dự báo</div></div>
+    </div>
+    <div class="card reveal"><div class="card__body"><div class="rm" id="rm"></div></div></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('roadmap', 'Lộ trình 2026–2030', 'Roadmap 2026–2030');</script>
+  <script>
+  const RM = [
+    { y: 2026, tasks: [['Khảo sát hiện trạng', 'magnifying-glass'], ['Xây dựng khung dữ liệu', 'sitemap'], ['Chuẩn hóa bộ mã', 'barcode'], ['Thử nghiệm GIS', 'map'], ['Xây dựng prototype', 'flask']] },
+    { y: 2027, tasks: [['Kiểm kê & số hóa vùng trồng', 'draw-polygon'], ['Xây dựng CSDL nền', 'database'], ['Triển khai WebGIS', 'earth-asia'], ['Thử nghiệm nhật ký số', 'book']] },
+    { y: 2028, tasks: [['Mở rộng IoT, UAV & vệ tinh', 'satellite-dish'], ['Triển khai vùng chè thông minh', 'microchip'], ['Kết nối HTX & doanh nghiệp', 'people-group'], ['Truy xuất toàn chuỗi', 'qrcode']] },
+    { y: 2029, tasks: [['Số hóa cơ sở chế biến', 'industry'], ['Triển khai IOC', 'gauge-high'], ['AI cảnh báo & dự báo', 'robot'], ['Liên thông dữ liệu', 'network-wired']] },
+    { y: 2030, tasks: [['Hoàn thiện nền tảng toàn tỉnh', 'flag-checkered'], ['Đánh giá dữ liệu', 'chart-line'], ['Chuẩn hóa vận hành', 'gears'], ['Đào tạo & chuyển giao', 'graduation-cap'], ['Tổng kết hiệu quả', 'trophy']] },
+  ];
+  document.getElementById('rm').innerHTML = RM.map(r => `<div class="rm-item reveal"><div class="rm-year">${r.y}</div><div class="rm-tasks">${r.tasks.map(t => `<div class="rm-task"><i class="fa-solid fa-${t[1]}"></i> ${t[0]}</div>`).join('')}</div></div>`).join('');
+  TG.reveal();
+  </script>
+</body>
+</html>

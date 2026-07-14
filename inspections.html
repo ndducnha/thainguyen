@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm tra & giám sát — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+      <div><h1>Kiểm tra & giám sát hiện trường</h1><p>Quy trình kiểm tra số: kế hoạch → checklist → ảnh + GPS → biên bản → khắc phục → đóng hồ sơ.</p></div>
+      <button class="btn btn--primary" onclick="newInspection()"><i class="fa-solid fa-plus"></i> Lập kế hoạch kiểm tra</button>
+    </div>
+    <div id="col"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('inspections', 'Kiểm tra & giám sát', 'Field inspection');</script>
+  <script>
+  const H = TG.h;
+  (async () => {
+    await TG.collection('#col', {
+      data: 'inspections', icon: 'clipboard-check', searchPlaceholder: 'Tìm mã, đối tượng, cán bộ…',
+      search: ['id', 'subjectName', 'inspector', 'type'],
+      kpis: [
+        { icon: 'clipboard-check', label: 'Cuộc kiểm tra', calc: r => r.length },
+        { icon: 'hourglass-half', label: 'Chờ xử lý', calc: r => r.filter(x => x.status !== 'Hoàn thành').length },
+        { icon: 'triangle-exclamation', label: 'Có vi phạm', calc: r => r.filter(x => x.violation).length },
+        { icon: 'star', label: 'Điểm TB', calc: r => Math.round(r.reduce((s, x) => s + x.score, 0) / r.length) },
+      ],
+      filters: [{ key: 'type', label: 'Loại kiểm tra' }, { key: 'district', label: 'Địa bàn' }, { key: 'status', label: 'Trạng thái' }],
+      sort: [{ key: 'planDate', label: 'Mới nhất', dir: 'desc' }],
+      columns: [
+        { key: 'id', label: 'Mã', cls: 'mono', render: r => r.id },
+        { key: 'type', label: 'Loại kiểm tra', render: r => `${r.type}<div class="cell-muted" style="font-size:11px">${r.subjectName}</div>` },
+        { key: 'inspector', label: 'Cán bộ', render: r => r.inspector },
+        { key: 'planDate', label: 'Ngày', cls: 'cell-muted', render: r => r.planDate },
+        { key: 'violation', label: 'Vi phạm', render: r => r.violation ? `<span class="chip red">${r.violationLevel}</span>` : '<span class="chip">Không</span>' },
+        { key: 'status', label: 'Trạng thái', render: r => H.statusChip(r.status) },
+      ],
+      detailTitle: r => 'Biên bản kiểm tra ' + r.id,
+      detailWidth: 640,
+      detail: r => `
+        <div class="flow" style="margin-bottom:16px">
+          ${['Kế hoạch', 'Thực hiện', 'Biên bản', 'Khắc phục', 'Đóng'].map((s, i) => { const done = ['Đã lập kế hoạch', 'Đang thực hiện', 'Chờ khắc phục', 'Hoàn thành'].indexOf(r.status) >= i - (r.status === 'Hoàn thành' ? -1 : 0); return `<div class="flow-step ${done ? 'done' : ''}"><div class="flow-ic"><i class="fa-solid fa-${['calendar', 'person-walking', 'file-signature', 'screwdriver-wrench', 'circle-check'][i]}"></i></div><b>${s}</b></div>`; }).join('')}
+        </div>
+        <div class="kv" style="margin-bottom:14px">
+          <div class="item"><span>Đối tượng</span><b>${r.subjectName}</b></div><div class="item"><span>Địa bàn</span><b>${r.district}</b></div>
+          <div class="item"><span>Cán bộ</span><b>${r.inspector}</b></div><div class="item"><span>Phân công bởi</span><b>${r.assignedBy}</b></div>
+          <div class="item"><span>Tọa độ GPS</span><b class="mono">${r.coord}</b></div><div class="item"><span>Điểm đánh giá</span><b>${r.score}/100</b></div>
+          <div class="item"><span>Người chịu trách nhiệm</span><b>${r.responsible}</b></div><div class="item"><span>Hạn khắc phục</span><b>${r.remedyDeadline || '—'}</b></div>
+        </div>
+        <h4 style="font-size:14px;margin-bottom:8px"><i class="fa-solid fa-list-check" style="color:var(--green-600)"></i> Checklist kiểm tra</h4>
+        <div style="margin-bottom:12px">${r.checklist.map(c => `<div class="layer-toggle" style="padding:7px 0"><span>${c.item}</span>${c.result === 'Đạt' ? '<span class="chip">Đạt</span>' : '<span class="chip red">Chưa đạt</span>'}</div>`).join('')}</div>
+        <div class="gallery" style="grid-template-columns:repeat(2,1fr)">${r.photos.map(p => `<img src="${p}" onclick="window.open('${p}')">`).join('')}</div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          ${r.violation ? `<button class="btn btn--primary btn--sm" onclick="TG.toast('Đã gửi yêu cầu khắc phục tới ${r.responsible}','screwdriver-wrench')"><i class="fa-solid fa-screwdriver-wrench"></i> Yêu cầu khắc phục</button>` : ''}
+          <button class="btn btn--ghost btn--sm" onclick="TG.toast('Đã ký &amp; lưu biên bản điện tử ${r.minutes}','signature')"><i class="fa-solid fa-signature"></i> Ký biên bản</button>
+          <a class="btn btn--ghost btn--sm" href="region-profile.html?id=${r.subjectId}"><i class="fa-solid fa-folder-open"></i> Hồ sơ đối tượng</a>
+        </div>`,
+    });
+    if (H.param('demo') === 'new') setTimeout(newInspection, 400);
+  })();
+  function newInspection() {
+    TG.modal('Lập kế hoạch kiểm tra hiện trường', `
+      <div class="grid" style="gap:12px">
+        <div><label style="font-size:12px;color:var(--text-3)">Loại kiểm tra</label><select class="select" style="width:100%;margin-top:4px"><option>Kiểm tra vùng trồng</option><option>Kiểm tra mã số vùng trồng</option><option>Kiểm tra cơ sở chế biến</option><option>Kiểm tra chất lượng</option></select></div>
+        <div><label style="font-size:12px;color:var(--text-3)">Vùng / chủ thể</label><input class="select" style="width:100%;margin-top:4px" placeholder="TN-TEA-REG-2026-00001"></div>
+        <div><label style="font-size:12px;color:var(--text-3)">Cán bộ phụ trách</label><select class="select" style="width:100%;margin-top:4px"><option>Nguyễn Văn An</option><option>Trần Thị Bình</option><option>Lê Hữu Cường</option></select></div>
+        <div style="display:flex;gap:8px;align-items:center;padding:12px;background:var(--surface-2);border-radius:10px"><i class="fa-solid fa-location-crosshairs" style="color:var(--green-600)"></i><span style="font-size:13px">GPS hiện trường: <b class="mono">21.5520, 105.7520</b> (mô phỏng)</span></div>
+      </div>
+      <button class="btn btn--primary" style="width:100%;justify-content:center;margin-top:16px" onclick="TG.toast('Đã tạo kế hoạch kiểm tra <b class=mono>TN-INS-2026-00081</b> &amp; phân công cán bộ','clipboard-check');document.getElementById('tgModal').classList.remove('open')"><i class="fa-solid fa-check"></i> Tạo kế hoạch &amp; phân công</button>`, { icon: 'clipboard-check' });
+  }
+  </script>
+</body>
+</html>

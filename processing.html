@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cơ sở chế biến — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Cơ sở chế biến thông minh</h1><p>Quản lý cơ sở chế biến — công suất, dây chuyền, tiêu chuẩn, tiêu thụ điện/nước và sơ đồ quy trình.</p></div>
+    <div id="col"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('processing', 'Cơ sở chế biến', 'Processing facilities');</script>
+  <script>
+  const H = TG.h;
+  const STEPS = ['Tiếp nhận NL', 'Làm héo', 'Diệt men', 'Vò', 'Sấy', 'Phân loại', 'Đóng gói', 'Nhập kho'];
+  const STEP_IC = ['truck-ramp-box', 'wind', 'fire', 'arrows-spin', 'temperature-arrow-up', 'layer-group', 'box', 'warehouse'];
+  TG.collection('#col', {
+    data: 'processors', icon: 'industry', searchPlaceholder: 'Tìm cơ sở, địa bàn…',
+    search: ['id', 'name', 'district', 'rep'],
+    kpis: [
+      { icon: 'industry', label: 'Cơ sở chế biến', calc: r => r.length },
+      { icon: 'gauge-high', label: 'Tổng công suất (tấn)', calc: r => r.reduce((s, x) => s + x.capacity, 0) },
+      { icon: 'certificate', label: 'Đạt HACCP/ISO', calc: r => r.filter(x => x.certs.some(c => /HACCP|ISO/.test(c))).length },
+      { icon: 'star', label: 'Chỉ số CL TB', calc: r => Math.round(r.reduce((s, x) => s + x.quality, 0) / r.length) },
+    ],
+    filters: [{ key: 'district', label: 'Địa bàn' }, { key: 'status', label: 'Trạng thái' }],
+    sort: [{ key: 'capacity', label: 'Công suất ↓', dir: 'desc' }],
+    columns: [
+      { key: 'id', label: 'Mã CS', cls: 'mono', render: r => r.id },
+      { key: 'name', label: 'Cơ sở', render: r => `${r.name}<div class="cell-muted" style="font-size:11px">${r.district}</div>` },
+      { key: 'capacity', label: 'Công suất', render: r => `<b>${H.n(r.capacity)}</b> tấn/năm` },
+      { key: 'lines', label: 'Dây chuyền', render: r => r.lines },
+      { key: 'certs', label: 'Chứng nhận', render: r => r.certs.map(c => `<span class="chip" style="margin:1px">${c}</span>`).join('') },
+      { key: 'quality', label: 'Chỉ số CL', render: r => `<div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:${r.quality}%"></i></div>${r.quality}</div>` },
+    ],
+    detailTitle: r => r.name,
+    detailWidth: 700,
+    detail: r => `
+      <div class="badges" style="margin-bottom:14px">${r.certs.map(c => `<span class="chip">${c}</span>`).join('')}${H.statusChip(r.status)}</div>
+      <div class="kv" style="margin-bottom:16px">
+        <div class="item"><span>Địa chỉ</span><b>${r.address}</b></div><div class="item"><span>Đại diện</span><b>${r.rep}</b></div>
+        <div class="item"><span>Công suất</span><b>${H.n(r.capacity)} tấn/năm</b></div><div class="item"><span>Dây chuyền</span><b>${r.lines} dây chuyền</b></div>
+        <div class="item"><span>Tiêu thụ điện</span><b>${H.n(r.power)} kWh/th</b></div><div class="item"><span>Tiêu thụ nước</span><b>${H.n(r.water)} m³/th</b></div>
+        <div class="item"><span>Chỉ số chất lượng</span><b>${r.quality}/100</b></div><div class="item"><span>Liên hệ</span><b>${r.phone}</b></div>
+      </div>
+      <h4 style="font-size:14px;margin-bottom:12px"><i class="fa-solid fa-diagram-project" style="color:var(--green-600)"></i> Sơ đồ quy trình chế biến</h4>
+      <div class="flow">${STEPS.map((s, i) => `<div class="flow-step done"><div class="flow-ic"><i class="fa-solid fa-${STEP_IC[i]}"></i></div><b>${s}</b><span>${['24°C', '32°C', '280°C', '30°C', '100°C', '—', '—', '—'][i]}</span></div>`).join('')}</div>
+      <a class="btn btn--primary btn--sm" style="margin-top:14px" href="batches.html"><i class="fa-solid fa-boxes-stacked"></i> Xem hồ sơ mẻ của cơ sở</a>`,
+  });
+  </script>
+</body>
+</html>

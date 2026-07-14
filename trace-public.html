@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Truy xuất nguồn gốc sản phẩm chè — Thái Nguyên</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+  <style>
+    body { background: var(--bg); }
+    .tp-wrap { max-width: 520px; margin: 0 auto; min-height: 100vh; background: var(--surface); box-shadow: var(--shadow-lg); }
+    .tp-hero { background: var(--grad); color: #fff; padding: 20px; position: relative; }
+    .tp-hero .top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .tp-prod { display: flex; gap: 16px; margin-top: 16px; }
+    .tp-prod img { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; border: 2px solid rgba(255,255,255,.3); }
+    .tp-prod h1 { font-size: 21px; color: #fff; }
+    .tp-sec { padding: 20px; border-bottom: 1px solid var(--border); }
+    .tp-sec h3 { font-size: 15px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .tp-sec h3 i { color: var(--green-600); }
+    .verify { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px; font-weight: 600; }
+    .verify.ok { background: var(--green-50); color: var(--green-700); } .verify.bad { background: rgba(239,68,68,.1); color: var(--red); }
+  </style>
+</head>
+<body>
+  <div class="tp-wrap" id="app"><div class="loader"><div class="spinner"></div></div></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+  <script>
+  const H = TG.h;
+  (async () => {
+    const trace = await TG.api('traceability');
+    const code = H.param('code') || trace[0].code;
+    const t = trace.find(x => x.code === code || x.id === code);
+    const app = document.getElementById('app');
+    if (!code || !t) { app.innerHTML = `<div class="tp-hero"><div class="top"><b><i class="fa-solid fa-leaf"></i> Thái Nguyên TeaGIS</b></div></div><div class="tp-sec"><div class="verify bad"><i class="fa-solid fa-circle-xmark" style="font-size:22px"></i> Mã truy xuất không tồn tại hoặc không hợp lệ.</div><a class="btn btn--ghost" style="margin-top:16px;width:100%;justify-content:center" href="traceability.html"><i class="fa-solid fa-arrow-left"></i> Danh sách sản phẩm</a></div>`; return; }
+    app.innerHTML = `
+      <div class="tp-hero">
+        <div class="top"><b><i class="fa-solid fa-leaf"></i> Thái Nguyên TeaGIS</b><button class="icon-btn" style="background:rgba(255,255,255,.15);border:none;color:#fff" onclick="toggleTheme()"><i data-theme-icon class="fa-solid fa-moon"></i></button></div>
+        <div class="tp-prod"><img src="${t.image}"><div><div style="font-size:12px;opacity:.85">${t.brand}</div><h1>${t.product}</h1><div style="margin-top:8px">${t.ocop >= 3 ? `<span class="chip" style="background:rgba(255,255,255,.2);color:#fff;border:none"><i class="fa-solid fa-award"></i> OCOP ${t.ocop}★</span>` : ''} <span class="chip" style="background:rgba(255,255,255,.2);color:#fff;border:none">${t.weight}</span></div></div></div>
+      </div>
+      <div class="tp-sec">
+        <div class="verify ${t.revoked ? 'bad' : 'ok'}"><i class="fa-solid fa-${t.revoked ? 'circle-xmark' : 'shield-check'}" style="font-size:22px"></i><div><div>${t.revoked ? 'CẢNH BÁO: Lô hàng đã bị thu hồi' : 'Mã hợp lệ — Sản phẩm chính hãng'}</div><small style="font-weight:400;opacity:.8">${t.revoked ? 'Không sử dụng sản phẩm này' : 'Đã xác thực trên hệ thống TeaGIS'}</small></div></div>
+      </div>
+      <div class="tp-sec"><h3><i class="fa-solid fa-circle-info"></i> Thông tin sản phẩm</h3><div class="kv" style="grid-template-columns:1fr 1fr">
+        <div class="item"><span>Mã sản phẩm</span><b class="mono">${t.productId}</b></div><div class="item"><span>GTIN</span><b class="mono">${t.gtin}</b></div>
+        <div class="item"><span>Đơn vị sản xuất</span><b>${t.processorName}</b></div><div class="item"><span>HTX vùng NL</span><b>${t.htxName}</b></div>
+        <div class="item"><span>Ngày sản xuất</span><b>${t.mfgDate}</b></div><div class="item"><span>Hạn sử dụng</span><b>${t.expDate}</b></div>
+        <div class="item"><span>Số lô</span><b class="mono">${t.batchId}</b></div><div class="item"><span>Ngày thu hoạch</span><b>${t.harvestDate}</b></div>
+      </div>
+        <div style="margin-top:10px">${t.certs.map(c => `<span class="chip" style="margin:2px">${c}</span>`).join('')}</div>
+      </div>
+      <div class="tp-sec"><h3><i class="fa-solid fa-map-location-dot"></i> Vùng nguyên liệu — ${t.district}</h3><div id="tpMap" style="height:200px;border-radius:12px;overflow:hidden"></div></div>
+      <div class="tp-sec"><h3><i class="fa-solid fa-route"></i> Hành trình sản phẩm</h3><div class="timeline">
+        ${t.journey.map(j => `<div class="tl"><b>${j.step}</b><div class="date">${j.date} · ${j.place}</div><p><i class="fa-solid fa-${j.icon}" style="color:var(--green-600)"></i> ${j.actor}</p></div>`).join('')}
+      </div></div>
+      <div class="tp-sec"><h3><i class="fa-solid fa-book-open"></i> Câu chuyện sản phẩm</h3><p style="color:var(--text-2);font-size:14px">Chè ${t.district} — vùng chè đặc sản nổi tiếng của Thái Nguyên với hương cốm đặc trưng, hậu vị ngọt sâu. Được canh tác theo tiêu chuẩn an toàn, thu hái thủ công "một tôm hai lá" và chế biến truyền thống, mỗi ấm trà là kết tinh của đất, người và bốn mùa vùng chè.</p></div>
+      <div class="tp-sec"><div style="display:flex;justify-content:space-around;text-align:center">
+        <div><div style="font-size:24px;font-weight:800;color:var(--green-600)">${H.n(t.scans)}</div><div class="cell-muted" style="font-size:12px">Lượt truy xuất</div></div>
+        <div><div style="font-size:24px;font-weight:800;color:var(--amber)">★ ${t.rating}</div><div class="cell-muted" style="font-size:12px">${t.reviews} đánh giá</div></div>
+        <div><div style="font-size:24px;font-weight:800;color:var(--accent)"><i class="fa-solid fa-shield-halved"></i></div><div class="cell-muted" style="font-size:12px">Đã xác thực</div></div>
+      </div></div>
+      <div class="tp-sec" style="border:none;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn--primary btn--sm" style="flex:1;justify-content:center" onclick="TG.toast('Cảm ơn! Đánh giá của bạn đã được gửi.','star')"><i class="fa-solid fa-star"></i> Đánh giá</button>
+        <button class="btn btn--ghost btn--sm" style="flex:1;justify-content:center" onclick="TG.toast('Đã gửi phản hồi tới nhà sản xuất','comment')"><i class="fa-solid fa-comment"></i> Phản hồi</button>
+        <button class="btn btn--ghost btn--sm" style="flex:1;justify-content:center" onclick="navigator.share?navigator.share({title:'${t.product}',url:location.href}):TG.toast('Đã sao chép liên kết chia sẻ','share')"><i class="fa-solid fa-share-nodes"></i> Chia sẻ</button>
+      </div>
+      <div style="text-align:center;padding:18px;color:var(--text-3);font-size:12px">© 2026 Thái Nguyên TeaGIS · <a href="dashboard.html" style="color:var(--green-600)">Cổng quản trị</a></div>`;
+    const m = L.map('tpMap', { zoomControl: false, attributionControl: false, scrollWheelZoom: false }).setView(t.center, 12);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}').addTo(m);
+    L.circle(t.center, { radius: 1200, color: '#22c55e', fillColor: '#22c55e', fillOpacity: .3, weight: 2 }).addTo(m).bindPopup(t.regionName);
+  })();
+  </script>
+</body>
+</html>

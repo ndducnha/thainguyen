@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Báo cáo thống kê — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Báo cáo số & bộ chỉ tiêu</h1><p>Kho báo cáo ngành chè — lọc, xem trước, tải CSV, mô phỏng xuất PDF & ghim vào dashboard.</p></div>
+    <div id="demoBanner"></div>
+    <div class="grid" style="grid-template-columns:280px 1fr">
+      <div class="card" style="align-self:start"><div class="card__head"><h3><i class="fa-solid fa-folder-tree"></i> Danh mục báo cáo</h3></div>
+        <div class="card__body api-list" id="repList" style="padding:8px"></div></div>
+      <div>
+        <div class="toolbar">
+          <select class="select" id="rDistrict"><option value="">Tất cả địa bàn</option></select>
+          <select class="select" id="rTime"><option>Năm 2026</option><option>Quý II/2026</option><option>Tháng 7/2026</option></select>
+          <div class="topbar__spacer"></div>
+          <button class="btn btn--ghost btn--sm" onclick="exp('CSV','file-csv')"><i class="fa-solid fa-file-csv"></i> CSV</button>
+          <button class="btn btn--ghost btn--sm" onclick="exp('PDF','file-pdf')"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+          <button class="btn btn--ghost btn--sm" onclick="window.print()"><i class="fa-solid fa-print"></i> In</button>
+          <button class="btn btn--primary btn--sm" onclick="TG.toast('Đã ghim báo cáo vào Dashboard điều hành','thumbtack')"><i class="fa-solid fa-thumbtack"></i> Ghim</button>
+        </div>
+        <div class="report-preview" id="report"></div>
+      </div>
+    </div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('reports', 'Báo cáo thống kê', 'Reports & statistics');
+    function exp(fmt, ic) { TG.toast('Đang tạo báo cáo <b>' + fmt + '</b>… Tệp <b class="mono">bao-cao-nganh-che-2026.' + fmt.toLowerCase() + '</b> sẵn sàng tải về.', ic); }
+  </script>
+  <script src="reports.js"></script>
+</body>
+</html>

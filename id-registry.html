@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bộ mã định danh — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Bộ mã định danh thống nhất</h1><p>Hệ thống mã định danh toàn ngành chè — tra cứu, sinh mã, kiểm tra trùng lặp & cây quan hệ dữ liệu.</p></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));margin-bottom:18px" id="schema"></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card reveal"><div class="card__head"><h3><i class="fa-solid fa-wand-magic-sparkles"></i> Sinh mã & tem mô phỏng</h3></div>
+        <div class="card__body">
+          <label style="font-size:12px;color:var(--text-3)">Loại đối tượng</label>
+          <select class="select" id="genType" style="width:100%;margin:4px 0 12px"></select>
+          <button class="btn btn--primary" style="width:100%;justify-content:center" onclick="genId()"><i class="fa-solid fa-plus"></i> Sinh mã mới & kiểm tra trùng</button>
+          <div id="genOut" style="margin-top:16px"></div>
+        </div></div>
+      <div class="card reveal"><div class="card__head"><h3><i class="fa-solid fa-magnifying-glass"></i> Tra cứu mã & cây quan hệ</h3></div>
+        <div class="card__body">
+          <div class="search-box" style="margin-bottom:12px"><i class="fa-solid fa-barcode"></i><input id="lookup" placeholder="Nhập mã (VD: TN-PRD-00001, TN-TEA-REG-2026-00001)…"></div>
+          <button class="btn btn--ghost btn--sm" onclick="doLookup()"><i class="fa-solid fa-sitemap"></i> Xem quan hệ</button>
+          <div id="lookOut" style="margin-top:14px"></div>
+        </div></div>
+    </div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('ids', 'Bộ mã định danh', 'Unified ID registry');</script>
+  <script>
+  const H = TG.h;
+  const SCHEMA = [
+    { k: 'Vùng trồng', ex: 'TN-TEA-REG-2026-00001', ic: 'draw-polygon', prefix: 'TN-TEA-REG-2026-', file: 'tea_regions' },
+    { k: 'Thửa đất', ex: 'TN-TEA-PLOT-00001', ic: 'vector-square', prefix: 'TN-TEA-PLOT-' },
+    { k: 'Chủ thể', ex: 'TN-TEA-ACT-00001', ic: 'users', prefix: 'TN-TEA-ACT-', file: 'actors' },
+    { k: 'HTX', ex: 'TN-TEA-ACT-00001', ic: 'people-group', prefix: 'TN-TEA-ACT-' },
+    { k: 'Cơ sở chế biến', ex: 'TN-PROC-001', ic: 'industry', prefix: 'TN-PROC-', file: 'processors' },
+    { k: 'Điểm IoT', ex: 'TN-IOT-00001', ic: 'satellite-dish', prefix: 'TN-IOT-', file: 'sensors' },
+    { k: 'Lô thu hoạch', ex: 'TN-HRV-2026-00001', ic: 'wheat-awn', prefix: 'TN-HRV-2026-', file: 'harvest_lots' },
+    { k: 'Lô nguyên liệu', ex: 'TN-MAT-2026-00001', ic: 'boxes-stacked', prefix: 'TN-MAT-2026-', file: 'material_lots' },
+    { k: 'Mẻ chế biến', ex: 'TN-BAT-2026-00001', ic: 'industry', prefix: 'TN-BAT-2026-', file: 'batches' },
+    { k: 'Sản phẩm', ex: 'TN-PRD-00001', ic: 'mug-hot', prefix: 'TN-PRD-', file: 'products' },
+    { k: 'Biên bản KT', ex: 'TN-INS-2026-00001', ic: 'clipboard-check', prefix: 'TN-INS-2026-', file: 'inspections' },
+  ];
+  document.getElementById('schema').innerHTML = SCHEMA.map(s => `<div class="stat" style="cursor:default"><div class="stat__icon"><i class="fa-solid fa-${s.ic}"></i></div><div style="font-weight:700;font-size:14px">${s.k}</div><div class="mono cell-muted" style="font-size:11px;margin-top:4px">${s.ex}</div></div>`).join('');
+  document.getElementById('genType').innerHTML = SCHEMA.map((s, i) => `<option value="${i}">${s.k}</option>`).join('');
+
+  async function genId() {
+    const s = SCHEMA[+document.getElementById('genType').value];
+    let seq = 1;
+    if (s.file) { try { const d = await TG.api(s.file); seq = d.length + 1; } catch (e) {} }
+    const id = s.prefix + String(seq).padStart(s.prefix.endsWith('2026-') || s.k === 'Sản phẩm' || s.k === 'Chủ thể' || s.k === 'Điểm IoT' ? 5 : 3, '0');
+    document.getElementById('genOut').innerHTML = `
+      <div class="verify ok" style="display:flex;align-items:center;gap:10px;padding:12px;border-radius:10px;background:var(--green-50);color:var(--green-700);font-weight:600;margin-bottom:12px"><i class="fa-solid fa-circle-check"></i> Mã hợp lệ · không trùng lặp</div>
+      <div style="display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--border);border-radius:12px">
+        <img src="${H.qr(id, 130)}" style="width:96px;height:96px">
+        <div><div class="cell-muted" style="font-size:11px">${s.k}</div><b class="mono" style="font-size:15px">${id}</b>
+        <div style="display:flex;gap:6px;margin-top:8px"><button class="btn btn--ghost btn--sm" onclick="TG.toast('Đã tải tem QR mô phỏng cho ${id}','download')"><i class="fa-solid fa-download"></i> Tải tem</button></div></div>
+      </div>`;
+    TG.toast('Đã sinh mã <b class="mono">' + id + '</b>', 'wand-magic-sparkles');
+  }
+
+  async function doLookup() {
+    const code = document.getElementById('lookup').value.trim();
+    if (!code) return;
+    const [products, batches, mls, regions] = await Promise.all([TG.api('products'), TG.api('batches'), TG.api('material_lots'), TG.api('tea_regions')]);
+    let html = '', found = true;
+    const p = products.find(x => x.id === code || 'TXNG-' + x.id === code);
+    const r = regions.find(x => x.id === code);
+    const b = batches.find(x => x.id === code);
+    if (p) html = tree([['Sản phẩm', p.id, 'mug-hot'], ['Mẻ chế biến', p.batchId, 'industry'], ['Vùng trồng', p.regionId, 'draw-polygon'], ['Cơ sở CB', p.processorId, 'building']], 'genealogy.html?product=' + p.id);
+    else if (r) html = tree([['Vùng trồng', r.id, 'draw-polygon'], ['HTX quản lý', r.htxId, 'people-group'], ['DN thu mua', r.companyId, 'building'], ['Mã số vùng', r.code || 'Chưa cấp', 'barcode']], 'region-profile.html?id=' + r.id);
+    else if (b) html = tree([['Mẻ chế biến', b.id, 'industry'], ...b.materialLotIds.map(m => ['Lô nguyên liệu', m, 'boxes-stacked']), ['Sản phẩm', b.productId || '—', 'mug-hot']], 'batches.html?id=' + b.id);
+    else { found = false; html = `<div class="verify bad" style="padding:12px;border-radius:10px;background:rgba(239,68,68,.1);color:var(--red);font-weight:600"><i class="fa-solid fa-circle-xmark"></i> Không tìm thấy mã trong hệ thống</div>`; }
+    document.getElementById('lookOut').innerHTML = html;
+  }
+  function tree(nodes, href) {
+    return `<div class="verify ok" style="padding:10px;border-radius:10px;background:var(--green-50);color:var(--green-700);font-weight:600;margin-bottom:12px"><i class="fa-solid fa-circle-check"></i> Mã hợp lệ — cây quan hệ dữ liệu</div><div class="tree">${nodes.map((n, i) => `${i ? '<div class="tree-connector"><i class="fa-solid fa-arrow-down-long"></i></div>' : ''}<div class="tree-node"><div class="lvl"><i class="fa-solid fa-${n[2]}"></i> ${n[0]}</div><b class="mono" style="font-size:13px">${n[1]}</b></div>`).join('')}</div><a class="btn btn--primary btn--sm" style="margin-top:12px" href="${href}"><i class="fa-solid fa-sitemap"></i> Mở truy xuất chuỗi</a>`;
+  }
+  document.getElementById('lookup').addEventListener('keydown', e => { if (e.key === 'Enter') doLookup(); });
+  </script>
+</body>
+</html>

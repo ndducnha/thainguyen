@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ảnh UAV — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="content">
+      <div class="page-head"><h1>Thư viện ảnh UAV / Drone</h1><p>Dữ liệu bay chụp giám sát vùng chè — so sánh trước/sau, chỉ số NDVI và thông số chuyến bay.</p></div>
+      <div class="grid stats-grid" id="miniStats" style="margin-bottom:18px"></div>
+      <div class="card reveal" style="margin-bottom:18px">
+        <div class="card__head"><h3><i class="fa-solid fa-images"></i> So sánh trước / sau — kéo thanh trượt</h3><select class="select" id="flightSel"></select></div>
+        <div class="card__body">
+          <div class="compare" id="cmp" style="aspect-ratio:16/8"><img class="before" id="imgB"><img class="after" id="imgA"><div class="handle" id="cmpH"></div><span class="tag l">Vụ trước</span><span class="tag r">Hiện tại</span></div>
+          <div class="info-list" id="flightInfo" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))"></div>
+        </div>
+      </div>
+      <div class="card__head" style="padding:0 4px 12px"><h3>Tất cả chuyến bay UAV</h3><span class="muted" id="cnt"></span></div>
+      <div class="gallery" id="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))"></div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script>TG.mount('uav', 'Ảnh UAV / Drone', 'UAV imagery library');</script>
+  <script src="uav.js"></script>
+</body>
+</html>

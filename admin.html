@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản trị hệ thống — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Quản trị hệ thống & chất lượng dữ liệu</h1><p>Quản trị dữ liệu, phân quyền vai trò và giám sát chất lượng dữ liệu toàn nền tảng.</p></div>
+    <div class="tabs"><div class="tab active" data-tab="dq">Chất lượng dữ liệu</div><div class="tab" data-tab="crud">Quản trị bản ghi</div><div class="tab" data-tab="role">Phân quyền</div><div class="tab" data-tab="log">Nhật ký thay đổi</div></div>
+    <div id="paneDq"></div>
+    <div id="paneCrud" style="display:none"></div>
+    <div id="paneRole" style="display:none"></div>
+    <div id="paneLog" style="display:none"></div>
+  </div></div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('admin', 'Quản trị hệ thống', 'System administration');</script>
+  <script>
+  const H = TG.h;
+  (async () => {
+    TG.applyChartDefaults(); const T = TG.chartTheme();
+    const [cat, stats] = await Promise.all([TG.api('data_catalog'), TG.api('stats')]);
+    // Data quality
+    document.getElementById('paneDq').innerHTML = `
+      <div class="grid stats-grid" style="margin-bottom:18px">
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-circle-check"></i></div><div class="stat__value">96%</div><div class="stat__label">Tỷ lệ đầy đủ</div></div>
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-shield-check"></i></div><div class="stat__value">94%</div><div class="stat__label">Tỷ lệ hợp lệ</div></div>
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-clone"></i></div><div class="stat__value">1.2%</div><div class="stat__label">Tỷ lệ trùng lặp</div></div>
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-location-dot"></i></div><div class="stat__value">100%</div><div class="stat__label">Được định vị GIS</div></div>
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-clock"></i></div><div class="stat__value">${stats.dataUpdateRate}%</div><div class="stat__label">Cập nhật đúng hạn</div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:1.4fr 1fr">
+        <div class="card"><div class="card__head"><h3>Chất lượng theo bộ dữ liệu</h3></div><div class="card__body"><canvas id="dqChart" height="200"></canvas></div></div>
+        <div class="card"><div class="card__head"><h3><i class="fa-solid fa-broom"></i> Bản ghi cần làm sạch</h3></div><div class="card__body">
+          ${['12 vùng trồng thiếu tọa độ tâm', '8 hộ trùng số điện thoại', '5 lô thu hoạch chưa gắn vùng trồng', '3 chứng nhận quá hạn chưa cập nhật', '6 nhật ký thiếu ảnh minh chứng'].map(x => `<div class="layer-toggle"><span><i class="fa-solid fa-triangle-exclamation" style="color:var(--amber)"></i> ${x}</span><button class="btn btn--ghost btn--sm" onclick="TG.toast('Đã mở công cụ làm sạch dữ liệu','broom')">Xử lý</button></div>`).join('')}
+        </div></div>
+      </div>`;
+    new Chart('dqChart', { type: 'bar', data: { labels: cat.slice(0, 10).map(c => c.name), datasets: [{ label: 'Chất lượng (%)', data: cat.slice(0, 10).map(c => c.quality), backgroundColor: cat.slice(0, 10).map((c, i) => T.palette[i % T.palette.length]), borderRadius: 6, maxBarThickness: 30 }] }, options: { indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { grid: { color: T.grid }, min: 0, max: 100 }, y: { grid: { display: false }, ticks: { font: { size: 10 } } } } } });
+
+    // CRUD
+    const regions = (await TG.api('tea_regions')).slice(0, 8);
+    document.getElementById('paneCrud').innerHTML = `
+      <div class="toolbar"><button class="btn btn--primary" onclick="TG.toast('Đã mở form thêm bản ghi mới','plus')"><i class="fa-solid fa-plus"></i> Thêm bản ghi</button>
+        <button class="btn btn--ghost" onclick="importCSV()"><i class="fa-solid fa-file-csv"></i> Import CSV</button>
+        <button class="btn btn--ghost" onclick="TG.toast('Đã kiểm tra: 0 trùng lặp, 2 trường thiếu, 0 tọa độ bất thường','magnifying-glass-chart')"><i class="fa-solid fa-magnifying-glass-chart"></i> Kiểm tra dữ liệu</button></div>
+      <div class="card"><div class="card__body" style="padding-top:8px"><div class="table-wrap"><table class="data">
+        <thead><tr><th>Mã vùng</th><th>Tên</th><th>Huyện</th><th>Diện tích</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>
+        ${regions.map(r => `<tr><td class="mono">${r.id}</td><td class="cell-strong">${r.name}</td><td>${r.district}</td><td>${r.gisArea} ha</td><td>${H.statusChip(r.status)}</td>
+          <td><div style="display:flex;gap:6px"><button class="icon-btn" style="width:32px;height:32px" onclick="TG.toast('Xem bản ghi ${r.id}','eye')"><i class="fa-solid fa-eye"></i></button><button class="icon-btn" style="width:32px;height:32px" onclick="TG.toast('Sửa bản ghi ${r.id}','pen')"><i class="fa-solid fa-pen"></i></button><button class="icon-btn" style="width:32px;height:32px" onclick="TG.confirm('Xóa bản ghi ${r.id}?',()=>TG.toast('Đã xóa ${r.id} (ghi nhật ký, có thể hoàn tác)','trash'))"><i class="fa-solid fa-trash"></i></button></div></td></tr>`).join('')}
+        </tbody></table></div></div></div>`;
+
+    // Roles
+    document.getElementById('paneRole').innerHTML = `<div class="card"><div class="card__body"><p style="color:var(--text-2);margin-bottom:14px">11 vai trò với dashboard & quyền khác nhau. Dùng nút hồ sơ (góc phải header) để chuyển vai trò trình diễn.</p>
+      <div class="role-grid">${TG.roles.map(r => `<div class="role-card ${r.id === TG.role ? 'active' : ''}" onclick="TG.setRole('${r.id}')"><i class="fa-solid fa-${r.icon}"></i><b>${r.name}</b></div>`).join('')}</div></div></div>`;
+
+    // Change log
+    const acts = ['Cập nhật ranh giới vùng', 'Thêm chứng nhận VietGAP', 'Phê duyệt mẻ chế biến', 'Xóa bản ghi trùng', 'Import 40 hộ dân', 'Sửa tọa độ vùng trồng', 'Đóng cảnh báo hạn', 'Cấp mã vùng trồng mới'];
+    document.getElementById('paneLog').innerHTML = `<div class="card"><div class="card__body" style="padding-top:8px"><div class="table-wrap"><table class="data">
+      <thead><tr><th>Thời gian</th><th>Người dùng</th><th>Hành động</th><th>Đối tượng</th><th></th></tr></thead><tbody>
+      ${Array.from({ length: 12 }, (_, i) => `<tr><td class="cell-muted">13/07/2026 ${String(16 - Math.floor(i / 2)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}</td><td>${['Admin', 'Cán bộ NN&MT', 'HTX Tân Cương', 'Sở KHCN'][i % 4]}</td><td>${acts[i % acts.length]}</td><td class="mono">TN-TEA-REG-2026-${String(i + 1).padStart(5, '0')}</td><td><button class="btn btn--ghost btn--sm" onclick="TG.toast('Đã hoàn tác thay đổi','rotate-left')"><i class="fa-solid fa-rotate-left"></i> Hoàn tác</button></td></tr>`).join('')}
+      </tbody></table></div></div></div>`;
+  })();
+  function importCSV() { TG.modal('Import dữ liệu từ CSV', `<div style="border:2px dashed var(--border);border-radius:12px;padding:26px;text-align:center;cursor:pointer" onclick="TG.toast('Đã chọn tệp mau-vung-trong.csv (40 dòng)','file-csv')"><i class="fa-solid fa-file-csv" style="font-size:32px;color:var(--green-500)"></i><p style="margin-top:8px;font-weight:600">Kéo thả hoặc chọn tệp CSV</p></div>
+    <h4 style="margin:16px 0 8px;font-size:13px">Xem trước & kiểm tra</h4>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Tên</th><th>Huyện</th><th>Diện tích</th><th>KT</th></tr></thead><tbody>
+    <tr><td>Đồi chè mới</td><td>Tân Cương</td><td>12.5</td><td><span class="chip">OK</span></td></tr>
+    <tr><td>Nương chè Đông</td><td>Đại Từ</td><td>—</td><td><span class="chip amber">Thiếu</span></td></tr>
+    <tr><td>Khu chè Bắc</td><td>La Bằng</td><td>8.2</td><td><span class="chip">OK</span></td></tr></tbody></table></div>
+    <button class="btn btn--primary" style="width:100%;justify-content:center;margin-top:14px" onclick="TG.toast('Đã import 39/40 bản ghi (1 dòng cần bổ sung diện tích)','circle-check');document.getElementById('tgModal').classList.remove('open')"><i class="fa-solid fa-check"></i> Xác nhận import</button>`, { icon: 'file-csv' }); }
+
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t)); ['dq', 'crud', 'role', 'log'].forEach(p => document.getElementById('pane' + p[0].toUpperCase() + p.slice(1)).style.display = t.dataset.tab === p ? '' : 'none'); });
+  </script>
+</body>
+</html>

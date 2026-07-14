@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OCOP & chứng nhận — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>OCOP & chứng nhận</h1><p>Quản lý sản phẩm OCOP, VietGAP, hữu cơ, HACCP, ISO 22000 — theo dõi hiệu lực & tái đánh giá.</p></div>
+    <div id="demoBanner"></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3>Sản phẩm theo hạng sao</h3></div><div class="card__body"><canvas id="chStar" height="150"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Chứng nhận theo loại</h3></div><div class="card__body"><canvas id="chType" height="150"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Tình trạng hiệu lực</h3></div><div class="card__body"><canvas id="chStatus" height="150"></canvas></div></div>
+    </div>
+    <div class="tabs"><div class="tab active" data-tab="ocop">Sản phẩm OCOP</div><div class="tab" data-tab="cert">Chứng nhận</div></div>
+    <div id="col"></div>
+  </div></div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('ocop', 'OCOP & chứng nhận', 'OCOP & certificates');</script>
+  <script>
+  const H = TG.h;
+  const cfgOcop = {
+    data: 'products', icon: 'award', prefilter: p => p.ocop >= 3, searchPlaceholder: 'Tìm sản phẩm, thương hiệu…',
+    search: ['id', 'name', 'brand'],
+    kpis: [
+      { icon: 'award', label: 'Sản phẩm OCOP', calc: r => r.length },
+      { icon: 'star', label: 'OCOP 4-5★', calc: r => r.filter(x => x.ocop >= 4).length },
+      { icon: 'qrcode', label: 'Lượt truy xuất', calc: r => r.reduce((s, x) => s + x.scans, 0) },
+      { icon: 'earth-americas', label: 'SP xuất khẩu', calc: r => r.filter(x => x.market === 'Xuất khẩu').length },
+    ],
+    filters: [{ key: 'ocop', label: 'Hạng sao' }, { key: 'district', label: 'Địa bàn' }, { key: 'market', label: 'Thị trường' }],
+    sort: [{ key: 'scans', label: 'Truy xuất ↓', dir: 'desc' }],
+    columns: [
+      { key: 'name', label: 'Sản phẩm', render: r => `<span class="cell-strong">${r.name}</span><div class="cell-muted" style="font-size:11px">${r.brand} · ${r.weight}</div>` },
+      { key: 'ocop', label: 'OCOP', render: r => `<span class="stars">${H.stars(r.ocop)}</span>` },
+      { key: 'district', label: 'Vùng NL', render: r => r.district },
+      { key: 'certs', label: 'Chứng nhận', render: r => r.certs.map(c => `<span class="chip" style="margin:1px">${c}</span>`).join('') },
+      { key: 'scans', label: 'Truy xuất', render: r => `<b>${H.n(r.scans)}</b>` },
+    ],
+    detailTitle: r => r.name,
+    detail: r => `<div style="display:flex;gap:14px;flex-wrap:wrap"><img src="${r.image}" style="width:140px;height:140px;border-radius:12px;object-fit:cover">
+      <div style="flex:1;min-width:200px"><div class="badges" style="margin-bottom:10px"><span class="chip amber"><i class="fa-solid fa-award"></i> OCOP ${r.ocop}★</span>${r.certs.map(c => `<span class="chip">${c}</span>`).join('')}</div>
+      <div class="kv"><div class="item"><span>Thương hiệu</span><b>${r.brand}</b></div><div class="item"><span>GTIN</span><b class="mono">${r.gtin}</b></div>
+      <div class="item"><span>Vùng nguyên liệu</span><b>${r.regionName}</b></div><div class="item"><span>Cơ sở SX</span><b>${r.processorName}</b></div>
+      <div class="item"><span>Giá bán</span><b>${H.money(r.price)} đ</b></div><div class="item"><span>Đánh giá</span><b>★ ${r.rating} (${r.reviews})</b></div></div></div></div>
+      <a class="btn btn--primary btn--sm" style="margin-top:14px" href="trace-public.html?code=TXNG-${r.id}"><i class="fa-solid fa-qrcode"></i> Trang truy xuất công khai</a>`,
+  };
+  const cfgCert = {
+    data: 'certifications', icon: 'certificate', searchPlaceholder: 'Tìm chứng nhận, chủ thể…',
+    search: ['id', 'type', 'subjectName', 'holder'],
+    kpis: [
+      { icon: 'certificate', label: 'Tổng chứng nhận', calc: r => r.length },
+      { icon: 'circle-check', label: 'Còn hiệu lực', calc: r => r.filter(x => x.status === 'Còn hiệu lực').length },
+      { icon: 'clock', label: 'Sắp hết hạn', calc: r => r.filter(x => x.status === 'Sắp hết hạn').length },
+      { icon: 'circle-xmark', label: 'Đã hết hạn', calc: r => r.filter(x => x.status === 'Hết hạn').length },
+    ],
+    filters: [{ key: 'type', label: 'Loại' }, { key: 'status', label: 'Hiệu lực' }, { key: 'district', label: 'Địa bàn' }],
+    sort: [{ key: 'expiry', label: 'Hết hạn', dir: 'asc', key2: true }],
+    columns: [
+      { key: 'id', label: 'Mã', cls: 'mono', render: r => r.id },
+      { key: 'type', label: 'Loại chứng nhận', render: r => r.type },
+      { key: 'subjectName', label: 'Chủ thể', render: r => `${r.subjectName}<div class="cell-muted" style="font-size:11px">${r.holder}</div>` },
+      { key: 'issued', label: 'Cấp', cls: 'cell-muted', render: r => r.issued },
+      { key: 'expiry', label: 'Hết hạn', render: r => r.expiry },
+      { key: 'status', label: 'TT', render: r => H.statusChip(r.status) },
+    ],
+    detailTitle: r => r.type + ' · ' + r.id,
+    detail: r => `<div class="badges" style="margin-bottom:12px">${H.statusChip(r.status)}</div><div class="kv">
+      <div class="item"><span>Loại</span><b>${r.type}</b></div><div class="item"><span>Chủ thể</span><b>${r.subjectName}</b></div>
+      <div class="item"><span>Đơn vị giữ</span><b>${r.holder}</b></div><div class="item"><span>Địa bàn</span><b>${r.district}</b></div>
+      <div class="item"><span>Ngày cấp</span><b>${r.issued}</b></div><div class="item"><span>Ngày hết hạn</span><b>${r.expiry}</b></div>
+      <div class="item"><span>File hồ sơ</span><b class="mono" style="font-size:11px">${r.file}</b></div>
+    </div><div style="display:flex;gap:8px;margin-top:12px">${r.status !== 'Còn hiệu lực' ? `<button class="btn btn--primary btn--sm" onclick="TG.toast('Đã tạo nhiệm vụ gia hạn chứng nhận ${r.id}','calendar-plus')"><i class="fa-solid fa-calendar-plus"></i> Tạo nhiệm vụ gia hạn</button>` : ''}<a class="btn btn--ghost btn--sm" href="region-profile.html?id=${r.subjectId}"><i class="fa-solid fa-folder-open"></i> Vùng/chủ thể</a></div>`,
+  };
+  function load(tab) { document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab)); TG.collection('#col', tab === 'ocop' ? cfgOcop : cfgCert); }
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => load(t.dataset.tab));
+
+  (async () => {
+    TG.applyChartDefaults(); const T = TG.chartTheme();
+    const [stats, certs] = await Promise.all([TG.api('stats'), TG.api('certifications')]);
+    new Chart('chStar', { type: 'bar', data: { labels: stats.ocopBreakdown.map(o => o.star + '★'), datasets: [{ data: stats.ocopBreakdown.map(o => o.count), backgroundColor: [T.amber, '#fb923c', '#f97316'], borderRadius: 7, maxBarThickness: 44 }] }, options: { plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: T.grid } } } } });
+    const byType = {}; certs.forEach(c => byType[c.type] = (byType[c.type] || 0) + 1);
+    new Chart('chType', { type: 'doughnut', data: { labels: Object.keys(byType), datasets: [{ data: Object.values(byType), backgroundColor: T.palette, borderWidth: 0 }] }, options: { cutout: '58%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } } });
+    const byStatus = {}; certs.forEach(c => byStatus[c.status] = (byStatus[c.status] || 0) + 1);
+    new Chart('chStatus', { type: 'doughnut', data: { labels: Object.keys(byStatus), datasets: [{ data: Object.values(byStatus), backgroundColor: [T.green, T.amber, T.red], borderWidth: 0 }] }, options: { cutout: '58%', plugins: { legend: { position: 'bottom' } } } });
+
+    if (H.param('demo') === 'expiring') {
+      const ex = certs.filter(c => c.status === 'Sắp hết hạn' || c.status === 'Hết hạn');
+      document.getElementById('demoBanner').innerHTML = `<div class="card" style="border-left:4px solid var(--amber);margin-bottom:16px"><div class="card__body" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><i class="fa-solid fa-certificate" style="font-size:26px;color:var(--amber)"></i><div style="flex:1"><b>Kịch bản 4 — Chứng nhận sắp hết hạn</b><div class="cell-muted" style="font-size:13px"><b>${ex.length}</b> chứng nhận cần gia hạn. Mở tab "Chứng nhận" để xem hồ sơ, vùng & sản phẩm ảnh hưởng, tạo nhiệm vụ gia hạn và theo dõi.</div></div><button class="btn btn--primary btn--sm" onclick="document.querySelector('[data-tab=cert]').click()">Xem chứng nhận</button></div></div>`;
+    }
+    load('ocop');
+  })();
+  </script>
+</body>
+</html>

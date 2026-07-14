@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vùng chè thông minh — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+      <div><h1>Vùng chè thông minh · IoT</h1><p>5 mô hình Smart Tea Farm — cảm biến môi trường thời gian thực, cảnh báo & đề xuất tự động (mô phỏng).</p></div>
+      <div style="display:flex;gap:10px;align-items:center"><select class="select" id="farmSel"></select><button class="btn btn--primary" onclick="simulateDrought()"><i class="fa-solid fa-droplet-slash"></i> Mô phỏng hạn</button></div>
+    </div>
+    <div id="banner"></div>
+    <div class="gauge-grid" id="gauges" style="margin-bottom:18px"></div>
+    <div class="grid" style="grid-template-columns:1.3fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3 id="chartTitle">Biểu đồ 24 giờ</h3>
+        <div><button class="btn btn--ghost btn--sm" id="b24" onclick="setRange('24')">24 giờ</button><button class="btn btn--ghost btn--sm" id="b7" onclick="setRange('7')">7 ngày</button></div></div>
+        <div class="card__body"><canvas id="chIoT" height="200"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3><i class="fa-solid fa-location-dot"></i> Vị trí cảm biến & camera</h3></div>
+        <div class="card__body" style="padding:0"><div id="farmMap" style="height:240px"></div></div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card reveal"><div class="card__head"><h3><i class="fa-solid fa-microchip"></i> Tình trạng thiết bị</h3></div><div class="card__body" style="padding-top:6px"><div class="table-wrap"><table class="data" id="devTbl"></table></div></div></div>
+      <div class="card reveal"><div class="card__head"><h3><i class="fa-solid fa-screwdriver-wrench"></i> Lịch sử bảo trì</h3></div><div class="card__body"><div class="timeline" id="maint"></div></div></div>
+    </div>
+  </div></div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('smart', 'Vùng chè thông minh', 'Smart tea farms · IoT');</script>
+  <script src="smart-farms.js"></script>
+</body>
+</html>

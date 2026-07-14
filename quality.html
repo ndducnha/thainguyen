@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm soát chất lượng — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Kiểm soát chất lượng</h1><p>Phiếu kiểm nghiệm theo lô/mẻ — chỉ tiêu, giới hạn, đạt/không đạt, tạm giữ & giải phóng.</p></div>
+    <div id="demoBanner"></div>
+    <div id="col"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('quality', 'Kiểm soát chất lượng', 'Quality control');</script>
+  <script>
+  const H = TG.h;
+  (async () => {
+    await TG.collection('#col', {
+      data: 'qc_samples', icon: 'vial-circle-check', searchPlaceholder: 'Tìm mã mẫu, mẻ, sản phẩm…',
+      search: ['id', 'batchId', 'product', 'lab'],
+      kpis: [
+        { icon: 'vial', label: 'Phiếu kiểm nghiệm', calc: r => r.length },
+        { icon: 'circle-check', label: 'Đạt', calc: r => r.filter(x => x.status === 'Đạt').length },
+        { icon: 'circle-xmark', label: 'Không đạt', calc: r => r.filter(x => x.status !== 'Đạt').length },
+        { icon: 'percent', label: 'Tỷ lệ đạt (%)', calc: r => Math.round(r.filter(x => x.status === 'Đạt').length / r.length * 100) },
+      ],
+      filters: [{ key: 'status', label: 'Kết quả' }, { key: 'lab', label: 'Đơn vị KN' }],
+      sort: [{ key: 'sampledDate', label: 'Mới nhất', dir: 'desc' }],
+      columns: [
+        { key: 'id', label: 'Mã mẫu', cls: 'mono', render: r => r.id },
+        { key: 'product', label: 'Sản phẩm / Mẻ', render: r => `${r.product}<div class="cell-muted mono" style="font-size:11px">${r.batchId}</div>` },
+        { key: 'sampledDate', label: 'Ngày lấy mẫu', cls: 'cell-muted', render: r => r.sampledDate },
+        { key: 'lab', label: 'Đơn vị KN', render: r => r.lab },
+        { key: 'status', label: 'Kết quả', render: r => H.statusChip(r.status) + (r.held ? ' <span class="chip red">Tạm giữ</span>' : '') },
+      ],
+      detailTitle: r => 'Phiếu kiểm nghiệm ' + r.id,
+      detail: r => `
+        <div class="badges" style="margin-bottom:14px">${H.statusChip(r.status)}<span class="chip gray">Mẻ ${r.batchId}</span></div>
+        <div class="kv" style="margin-bottom:14px">
+          <div class="item"><span>Sản phẩm</span><b>${r.product}</b></div><div class="item"><span>Ngày lấy mẫu</span><b>${r.sampledDate}</b></div>
+          <div class="item"><span>Người lấy mẫu</span><b>${r.sampler}</b></div><div class="item"><span>Đơn vị KN</span><b>${r.lab}</b></div>
+          <div class="item"><span>Người phê duyệt</span><b>${r.approver}</b></div><div class="item"><span>File</span><b class="mono" style="font-size:11px">${r.file}</b></div>
+        </div>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Chỉ tiêu</th><th>Kết quả</th><th>Giới hạn</th><th>Đánh giá</th></tr></thead><tbody>
+          ${r.results.map(x => `<tr><td class="cell-strong">${x.metric}</td><td><b>${x.value}</b> ${x.unit}</td><td class="cell-muted">${x.limit}</td><td>${x.pass ? '<span class="chip">Đạt</span>' : '<span class="chip red">Không đạt</span>'}</td></tr>`).join('')}
+        </tbody></table></div>
+        <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+          <a class="btn btn--ghost btn--sm" href="genealogy.html?batch=${r.batchId}"><i class="fa-solid fa-sitemap"></i> Truy tìm sản phẩm liên quan</a>
+          ${r.status !== 'Đạt' ? `<button class="btn btn--primary btn--sm" onclick="TG.toast('Đã tạo yêu cầu kiểm nghiệm lại cho mẻ ${r.batchId}','rotate')"><i class="fa-solid fa-rotate"></i> Yêu cầu kiểm nghiệm lại</button>` : ''}
+        </div>`,
+    });
+    if (H.param('demo') === 'fail') {
+      const qc = await TG.api('qc_samples'); const fail = qc.find(q => q.status !== 'Đạt');
+      document.getElementById('demoBanner').innerHTML = `<div class="card" style="border-left:4px solid var(--red);margin-bottom:16px"><div class="card__body" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><i class="fa-solid fa-vial-circle-check" style="font-size:26px;color:var(--red)"></i><div style="flex:1"><b>Kịch bản 3 — Lô không đạt chất lượng</b><div class="cell-muted" style="font-size:13px">Phiếu <b class="mono">${fail.id}</b> trả về <b style="color:var(--red)">Không đạt</b> → mẻ <b>${fail.batchId}</b> bị tạm giữ, kho khóa lô liên quan. Hệ thống truy tìm sản phẩm & tạo yêu cầu kiểm nghiệm lại.</div></div><a class="btn btn--primary btn--sm" href="quality.html?id=${fail.id}">Xem chi tiết phiếu</a></div></div>`;
+    }
+  })();
+  </script>
+</body>
+</html>

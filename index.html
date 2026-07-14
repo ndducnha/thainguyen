@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Thái Nguyên TeaGIS — Nền tảng số ngành chè</title>
+  <meta name="description" content="Nền tảng quản lý số ngành chè tỉnh Thái Nguyên — WebGIS, truy xuất nguồn gốc, UAV & vệ tinh." />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <nav class="lnav">
+    <a class="sidebar__brand" href="index.html" style="padding:0;border:none;height:auto">
+      <div class="sidebar__logo"><i class="fa-solid fa-leaf"></i></div>
+      <div class="sidebar__title">Thái Nguyên TeaGIS<span>Digital Tea Platform</span></div>
+    </a>
+    <div class="lnav__links">
+      <a href="#features">Tính năng</a>
+      <a href="dashboard.html">Điều hành</a>
+      <a href="webgis.html">WebGIS</a>
+      <a href="genealogy.html">Truy xuất chuỗi</a>
+      <a href="architecture.html">Kiến trúc</a>
+      <a href="data-catalog.html">API</a>
+    </div>
+    <div class="topbar__spacer"></div>
+    <button class="icon-btn" onclick="toggleTheme()"><i data-theme-icon class="fa-solid fa-moon"></i></button>
+    <a class="btn btn--primary btn--sm" href="dashboard.html"><i class="fa-solid fa-arrow-right-to-bracket"></i> Vào hệ thống</a>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero__bg"></div>
+    <div class="hero__grid">
+      <div>
+        <span class="hero__eyebrow"><i class="fa-solid fa-circle-nodes"></i> Sở NN &amp; PTNT tỉnh Thái Nguyên · 2026</span>
+        <h1>Nền tảng <span class="grad">số hóa toàn diện</span> ngành chè Thái Nguyên</h1>
+        <p class="lead">Quản lý vùng trồng, hộ dân, HTX và doanh nghiệp trên nền WebGIS. Tích hợp mã vùng trồng, truy xuất nguồn gốc, ảnh UAV và vệ tinh — hồ sơ số cho từng vùng chè.</p>
+        <div class="hero__cta">
+          <a class="btn btn--primary" href="webgis.html"><i class="fa-solid fa-earth-asia"></i> Khám phá bản đồ</a>
+          <a class="btn btn--ghost" href="dashboard.html"><i class="fa-solid fa-chart-pie"></i> Xem Dashboard</a>
+        </div>
+      </div>
+      <div class="hero__art">
+        <div class="hero__panel"><div class="mini-map" id="homeMap"></div></div>
+        <div class="float-badge fb1"><i class="fa-solid fa-draw-polygon"></i> <span id="fbRegions">100</span> vùng chè số hóa</div>
+        <div class="float-badge fb2"><i class="fa-solid fa-shield-halved"></i> Truy xuất QR</div>
+      </div>
+    </div>
+
+    <div class="hero-stats" id="heroStats"></div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section" id="features">
+    <div class="section__title reveal">
+      <h2>Một nền tảng — toàn bộ chuỗi giá trị chè</h2>
+      <p>Số hóa từ vùng trồng đến sản phẩm cuối, phục vụ quản lý nhà nước và xúc tiến thương mại.</p>
+    </div>
+    <div class="feature-grid" id="featureGrid"></div>
+  </section>
+
+  <!-- CTA band -->
+  <section class="section reveal" style="padding-top:0">
+    <div class="profile-hero" style="text-align:center;padding:48px">
+      <h1 style="font-size:clamp(24px,3vw,34px)">Sẵn sàng trình diễn cho lãnh đạo &amp; đối tác</h1>
+      <p style="opacity:.92;max-width:620px;margin:12px auto 0">Toàn bộ dữ liệu mô phỏng, chạy hoàn toàn trên trình duyệt — không cần máy chủ, triển khai tức thì trên GitHub Pages.</p>
+      <div style="display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap">
+        <a class="btn btn--ghost" href="dashboard.html" style="background:#fff;color:var(--green-700)"><i class="fa-solid fa-gauge-high"></i> Mở Portal quản trị</a>
+        <a class="btn btn--ghost" href="data-catalog.html" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.3)"><i class="fa-solid fa-code"></i> Xem API Demo</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="lfooter">
+    <div class="lfooter__inner">
+      <div>
+        <div class="sidebar__title" style="font-size:16px">Thái Nguyên TeaGIS</div>
+        <p style="margin-top:6px;max-width:420px">Bản demo nền tảng quản lý số ngành chè — dữ liệu mô phỏng phục vụ trình diễn.</p>
+      </div>
+      <div style="font-size:13px;color:var(--text-3)">© 2026 · Thai Nguyen Digital Tea GIS Platform · Prototype</div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+  <script src="home.js"></script>
+</body>
+</html>

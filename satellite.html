@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ảnh vệ tinh — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="content">
+      <div class="page-head"><h1>Giám sát ảnh vệ tinh</h1><p>Lớp ảnh mô phỏng — True Color, NDVI, Land Cover. Bật/tắt lớp để phân tích sinh trưởng vùng chè.</p></div>
+      <div class="grid" style="grid-template-columns:320px 1fr">
+        <div class="grid" style="gap:18px;align-content:start">
+          <div class="card"><div class="card__head"><h3><i class="fa-solid fa-layer-group"></i> Lớp hiển thị</h3></div>
+            <div class="card__body">
+              <div class="layer-toggle"><span><i class="fa-solid fa-image"></i> True Color</span><label class="switch"><input type="radio" name="ly" value="truecolor" checked><span class="slider"></span></label></div>
+              <div class="layer-toggle"><span><i class="fa-solid fa-seedling"></i> NDVI</span><label class="switch"><input type="radio" name="ly" value="ndvi"><span class="slider"></span></label></div>
+              <div class="layer-toggle"><span><i class="fa-solid fa-map"></i> Land Cover</span><label class="switch"><input type="radio" name="ly" value="landcover"><span class="slider"></span></label></div>
+              <hr style="border:none;border-top:1px solid var(--border);margin:12px 0">
+              <label style="font-size:12px;color:var(--text-3)">Độ mờ lớp phủ</label>
+              <input type="range" id="op" min="20" max="100" value="100" style="width:100%;accent-color:var(--green-600)">
+            </div>
+          </div>
+          <div class="card"><div class="card__head"><h3>Cảnh ảnh theo huyện</h3></div>
+            <div class="card__body" style="padding-top:6px;max-height:340px;overflow:auto" id="sceneList"></div></div>
+        </div>
+        <div class="card reveal">
+          <div class="card__head"><h3 id="sceneTitle">—</h3><span class="muted" id="sceneMeta"></span></div>
+          <div class="card__body">
+            <div style="position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/10">
+              <img id="satImg" style="width:100%;height:100%;object-fit:cover;transition:.3s">
+              <div style="position:absolute;top:12px;left:12px;background:rgba(6,20,14,.72);color:#fff;padding:6px 12px;border-radius:8px;font-size:12px" id="layerTag">True Color</div>
+            </div>
+            <div class="gis-legend" style="position:static;margin-top:14px;box-shadow:none" id="satLegend"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script>TG.mount('satellite', 'Ảnh vệ tinh', 'Satellite monitoring');</script>
+  <script src="satellite.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAV & vệ tinh — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Trung tâm UAV & viễn thám</h1><p>Dữ liệu bay chụp UAV, ảnh vệ tinh đa lớp (NDVI, NDWI, Land Cover) và so sánh biến động theo thời gian.</p></div>
+    <div class="tabs"><div class="tab active" data-tab="uav">Chuyến bay UAV</div><div class="tab" data-tab="sat">Ảnh vệ tinh</div><div class="tab" data-tab="ndvi">NDVI 12 tháng</div></div>
+    <div id="paneUav"></div>
+    <div id="paneSat" style="display:none"></div>
+    <div id="paneNdvi" style="display:none"></div>
+  </div></div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('remote', 'UAV & vệ tinh', 'Remote sensing hub');</script>
+  <script src="remote-sensing.js"></script>
+</body>
+</html>

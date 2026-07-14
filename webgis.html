@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="gis-shell">
+      <div id="map"></div>
+
+      <div class="gis-panel">
+        <div class="gis-panel__head">
+          <h3><i class="fa-solid fa-layer-group"></i> Lớp bản đồ</h3>
+          <p id="panelCount">Đang tải dữ liệu…</p>
+        </div>
+        <div class="gis-panel__body">
+          <div class="layer-toggle"><span><i class="fa-solid fa-draw-polygon"></i> Vùng chè (polygon)</span><label class="switch"><input type="checkbox" id="lyRegions" checked><span class="slider"></span></label></div>
+          <div class="layer-toggle"><span><i class="fa-solid fa-people-group"></i> Hợp tác xã</span><label class="switch"><input type="checkbox" id="lyHtx" checked><span class="slider"></span></label></div>
+          <div class="layer-toggle"><span><i class="fa-solid fa-building"></i> Doanh nghiệp</span><label class="switch"><input type="checkbox" id="lyCo" checked><span class="slider"></span></label></div>
+          <div class="layer-toggle"><span><i class="fa-solid fa-border-all"></i> Ranh giới huyện</span><label class="switch"><input type="checkbox" id="lyDistrict" checked><span class="slider"></span></label></div>
+          <div class="layer-toggle"><span><i class="fa-solid fa-satellite"></i> Nền vệ tinh</span><label class="switch"><input type="checkbox" id="lySat"><span class="slider"></span></label></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:12px 0">
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);margin-bottom:8px">Tô màu vùng chè theo</div>
+          <select class="select" id="colorMode" style="width:100%">
+            <option value="cert">Chứng nhận</option>
+            <option value="ndvi">Chỉ số NDVI</option>
+            <option value="ocop">Hạng OCOP</option>
+            <option value="district">Huyện</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="gis-search search-box" style="width:280px">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="mapSearch" placeholder="Tìm vùng chè hoặc mã vùng…">
+      </div>
+
+      <div class="gis-legend" id="legend"></div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('webgis', 'WebGIS', 'Bản đồ số vùng chè Thái Nguyên');</script>
+  <script src="webgis.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tổng quan điều hành — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+      <div><h1>Trung tâm điều hành ngành chè · IOC</h1><p>Bức tranh toàn cảnh vùng chè Thái Nguyên — cập nhật <b id="upd">13/07/2026</b> · <span class="chip"><i class="fa-solid fa-circle-dot" style="font-size:8px"></i> Trực tuyến</span></p></div>
+      <button class="btn btn--ghost" onclick="TG.openScenarios()"><i class="fa-solid fa-clapperboard"></i> Kịch bản demo</button>
+    </div>
+
+    <div class="toolbar" id="filters">
+      <select class="select" id="fTime"><option value="">Toàn thời gian</option><option>Tháng này</option><option>Quý này</option><option>Năm 2026</option></select>
+      <select class="select" id="fDistrict"><option value="">Tất cả địa bàn</option></select>
+      <select class="select" id="fStandard"><option value="">Mọi tiêu chuẩn</option><option>VietGAP</option><option>Hữu cơ</option><option>Thông thường</option></select>
+      <select class="select" id="fVariety"><option value="">Mọi giống chè</option></select>
+      <select class="select" id="fStatus"><option value="">Mọi trạng thái</option></select>
+      <button class="btn btn--ghost btn--sm" onclick="resetFilters()"><i class="fa-solid fa-rotate-left"></i> Đặt lại</button>
+      <span class="count-pill">Đang lọc: <b id="fCount">120</b> vùng</span>
+    </div>
+
+    <div class="grid stats-grid" id="kpis" style="margin-bottom:18px"></div>
+
+    <div class="grid" style="grid-template-columns:1.6fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3>Diện tích chè theo địa phương</h3><span class="muted">ha</span></div><div class="card__body"><canvas id="cArea" height="230"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Cơ cấu tiêu chuẩn sản xuất</h3><span class="muted">số vùng</span></div><div class="card__body"><canvas id="cStd" height="230"></canvas></div></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3>Sản lượng theo tháng</h3><span class="muted">tấn</span></div><div class="card__body"><canvas id="cYield" height="200"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Cơ cấu giống chè</h3></div><div class="card__body"><canvas id="cVariety" height="200"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Mã số vùng trồng</h3></div><div class="card__body"><canvas id="cCode" height="200"></canvas></div></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3>Sản phẩm OCOP theo sao</h3></div><div class="card__body"><canvas id="cOcop" height="190"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Hộ dùng nhật ký số</h3></div><div class="card__body"><canvas id="cLog" height="190"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Biến động giá chè</h3><span class="muted">nghìn đ/kg</span></div><div class="card__body"><canvas id="cPrice" height="190"></canvas></div></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3>Sản lượng thu mua theo doanh nghiệp</h3><span class="muted">tấn</span></div><div class="card__body"><canvas id="cPurchase" height="200"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Bộ chỉ tiêu chuyển đổi số</h3></div><div class="card__body"><canvas id="cKpi" height="200"></canvas></div></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3>Heatmap mật độ vùng chè</h3></div><div class="card__body"><div id="heatmap"></div></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Top 10 vùng năng suất cao</h3><a class="btn btn--ghost btn--sm" href="regions.html">Tất cả</a></div><div class="card__body" style="padding-top:6px"><div class="table-wrap"><table class="data" id="topReg"></table></div></div></div>
+    </div>
+
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card reveal"><div class="card__head"><h3>Top HTX sản lượng lớn</h3><a class="btn btn--ghost btn--sm" href="cooperatives.html">Chi tiết</a></div><div class="card__body" style="padding-top:6px"><div class="table-wrap"><table class="data" id="topHtx"></table></div></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Top sản phẩm truy xuất nhiều nhất</h3><a class="btn btn--ghost btn--sm" href="traceability.html">Chi tiết</a></div><div class="card__body" style="padding-top:6px"><div class="table-wrap"><table class="data" id="topTrace"></table></div></div></div>
+    </div>
+  </div></div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('dashboard', 'Tổng quan điều hành', 'IOC ngành chè Thái Nguyên');</script>
+  <script src="dashboard.js"></script>
+</body>
+</html>

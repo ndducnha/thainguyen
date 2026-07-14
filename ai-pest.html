@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI nhận diện sâu bệnh — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>AI nhận diện sâu bệnh & sức khỏe cây chè</h1><p>Tải ảnh lá chè để phân tích. <span class="chip amber"><i class="fa-solid fa-robot"></i> Kết quả AI mô phỏng phục vụ demo</span></p></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr">
+      <div class="card reveal"><div class="card__head"><h3><i class="fa-solid fa-image"></i> Ảnh phân tích</h3></div>
+        <div class="card__body">
+          <div id="dropzone" style="border:2px dashed var(--border);border-radius:14px;padding:30px;text-align:center;cursor:pointer;transition:.2s;position:relative;overflow:hidden">
+            <div id="dzEmpty"><i class="fa-solid fa-cloud-arrow-up" style="font-size:36px;color:var(--green-500)"></i><p style="margin-top:10px;font-weight:600">Kéo thả hoặc bấm để tải ảnh lá chè</p><p class="cell-muted" style="font-size:12px">PNG, JPG — hoặc dùng ảnh mẫu bên dưới</p></div>
+            <div id="dzImg" style="display:none;position:relative"><img id="preview" style="width:100%;border-radius:10px"><canvas id="overlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas></div>
+          </div>
+          <input type="file" id="file" accept="image/*" style="display:none">
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            <span class="cell-muted" style="font-size:12px">Ảnh mẫu:</span>
+            <img class="sample" src="https://picsum.photos/seed/leaf1/120/90" style="width:70px;height:52px;border-radius:8px;cursor:pointer;object-fit:cover">
+            <img class="sample" src="https://picsum.photos/seed/leaf2/120/90" style="width:70px;height:52px;border-radius:8px;cursor:pointer;object-fit:cover">
+            <img class="sample" src="https://picsum.photos/seed/leaf3/120/90" style="width:70px;height:52px;border-radius:8px;cursor:pointer;object-fit:cover">
+          </div>
+          <button class="btn btn--primary" id="analyzeBtn" style="width:100%;justify-content:center;margin-top:14px" disabled><i class="fa-solid fa-microscope"></i> Phân tích bằng AI</button>
+        </div>
+      </div>
+      <div class="card reveal"><div class="card__head"><h3><i class="fa-solid fa-clipboard-list"></i> Kết quả phân tích</h3></div>
+        <div class="card__body" id="result"><div class="loader" style="flex-direction:column;gap:10px"><i class="fa-solid fa-robot" style="font-size:38px;opacity:.3"></i><div class="cell-muted">Chưa có kết quả — hãy tải ảnh và bấm "Phân tích".</div></div></div>
+      </div>
+    </div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('aipest', 'AI nhận diện sâu bệnh', 'AI pest detection · Demo');</script>
+  <script>
+  const H = TG.h;
+  const DISEASES = [
+    { name: 'Rầy xanh (Empoasca)', conf: 92, sev: 'Trung bình', rec: 'Phun chế phẩm sinh học Bt, kiểm tra mật độ rầy 2 ngày/lần. Không thu hái trong 7 ngày.' },
+    { name: 'Bọ xít muỗi (Helopeltis)', conf: 88, sev: 'Cao', rec: 'Cắt tỉa cành nhiễm, dùng bẫy dính, phun thuốc sinh học. Theo dõi lan rộng.' },
+    { name: 'Nhện đỏ (Oligonychus)', conf: 85, sev: 'Trung bình', rec: 'Tăng độ ẩm, phun dầu khoáng, thả thiên địch. Cách ly 5 ngày.' },
+    { name: 'Bệnh phồng lá chè', conf: 79, sev: 'Thấp', rec: 'Cải thiện thông thoáng, giảm ẩm, phun thuốc gốc đồng khi cần.' },
+    { name: 'Cây chè khỏe mạnh', conf: 96, sev: 'Không', rec: 'Cây sinh trưởng tốt (NDVI cao). Duy trì chế độ chăm sóc hiện tại.' },
+  ];
+  let hasImg = false;
+  const preview = document.getElementById('preview'), dz = document.getElementById('dropzone');
+  function setImg(src) { preview.src = src; document.getElementById('dzEmpty').style.display = 'none'; document.getElementById('dzImg').style.display = 'block'; hasImg = true; document.getElementById('analyzeBtn').disabled = false; clearOverlay(); }
+  function clearOverlay() { const c = document.getElementById('overlay'); const ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height); }
+  dz.onclick = () => document.getElementById('file').click();
+  document.getElementById('file').onchange = (e) => { const f = e.target.files[0]; if (f) { const r = new FileReader(); r.onload = () => setImg(r.result); r.readAsDataURL(f); } };
+  dz.ondragover = (e) => { e.preventDefault(); dz.style.borderColor = 'var(--green-500)'; };
+  dz.ondragleave = () => dz.style.borderColor = 'var(--border)';
+  dz.ondrop = (e) => { e.preventDefault(); dz.style.borderColor = 'var(--border)'; const f = e.dataTransfer.files[0]; if (f) { const r = new FileReader(); r.onload = () => setImg(r.result); r.readAsDataURL(f); } };
+  document.querySelectorAll('.sample').forEach(s => s.onclick = () => setImg(s.src));
+
+  document.getElementById('analyzeBtn').onclick = () => {
+    if (!hasImg) return;
+    document.getElementById('result').innerHTML = `<div class="loader" style="flex-direction:column;gap:14px"><div class="spinner"></div><div><b>AI đang phân tích ảnh…</b><div class="cell-muted" style="font-size:12px;text-align:center;margin-top:4px" id="aiPhase">Trích xuất đặc trưng lá chè</div></div></div>`;
+    const phases = ['Trích xuất đặc trưng lá chè', 'Phân đoạn vùng nghi ngờ', 'So khớp mô hình sâu bệnh', 'Đánh giá mức độ ảnh hưởng'];
+    let i = 0; const pv = setInterval(() => { i++; const el = document.getElementById('aiPhase'); if (el && i < phases.length) el.textContent = phases[i]; }, 550);
+    setTimeout(() => { clearInterval(pv); showResult(); }, 2400);
+  };
+
+  function showResult() {
+    const d = DISEASES[Math.floor(Math.random() * DISEASES.length)];
+    // draw suspected boxes on overlay
+    const img = preview, c = document.getElementById('overlay'); c.width = img.clientWidth; c.height = img.clientHeight; const ctx = c.getContext('2d');
+    if (d.sev !== 'Không') { for (let k = 0; k < 3; k++) { const x = Math.random() * c.width * .6, y = Math.random() * c.height * .6, w = 40 + Math.random() * 60, h = 30 + Math.random() * 50; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2; ctx.setLineDash([5, 3]); ctx.strokeRect(x, y, w, h); ctx.fillStyle = 'rgba(245,158,11,.15)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#f59e0b'; ctx.font = '11px sans-serif'; ctx.fillText((70 + Math.floor(Math.random() * 25)) + '%', x + 2, y - 3); } }
+    const sevColor = d.sev === 'Cao' ? 'red' : d.sev === 'Trung bình' ? 'amber' : d.sev === 'Không' ? '' : 'blue';
+    document.getElementById('result').innerHTML = `
+      <div style="text-align:center;padding:8px 0 16px"><div style="width:70px;height:70px;margin:0 auto;border-radius:50%;background:var(--grad-soft);display:grid;place-items:center;font-size:28px;color:var(--green-600)"><i class="fa-solid fa-${d.sev === 'Không' ? 'circle-check' : 'bug'}"></i></div>
+        <h2 style="font-size:20px;margin-top:12px">${d.name}</h2><div class="cell-muted" style="font-size:12px">AI Assistant · Demo Mode</div></div>
+      <div class="kv" style="margin-bottom:14px">
+        <div class="item"><span>Độ tin cậy</span><b style="color:var(--green-600)">${d.conf}%</b></div>
+        <div class="item"><span>Mức độ ảnh hưởng</span><b>${d.sev === 'Không' ? 'Không đáng kể' : d.sev}</b></div>
+      </div>
+      <div class="bar" style="height:10px;margin-bottom:4px"><i style="width:${d.conf}%"></i></div>
+      <div class="cell-muted" style="font-size:11px;margin-bottom:14px">Độ tin cậy mô hình</div>
+      <div class="card" style="box-shadow:none;background:var(--surface-2)"><div class="card__body"><b style="font-size:13px"><i class="fa-solid fa-lightbulb" style="color:var(--amber)"></i> Khuyến nghị xử lý</b><p style="font-size:13px;color:var(--text-2);margin-top:6px">${d.rec}</p></div></div>
+      ${d.sev !== 'Không' ? `<div style="display:flex;gap:8px;margin-top:14px">
+        <button class="btn btn--primary btn--sm" onclick="TG.toast('Đã tạo cảnh báo sâu bệnh <b class=mono>TN-ALR-2026-00051</b>','triangle-exclamation')"><i class="fa-solid fa-triangle-exclamation"></i> Tạo cảnh báo</button>
+        <button class="btn btn--ghost btn--sm" onclick="TG.toast('Đã tạo nhiệm vụ kiểm tra hiện trường','clipboard-check')"><i class="fa-solid fa-clipboard-check"></i> Nhiệm vụ kiểm tra</button></div>` : ''}
+      <p class="cell-muted" style="font-size:11px;margin-top:14px;text-align:center"><i class="fa-solid fa-circle-info"></i> Kết quả AI mô phỏng — không thay thế chẩn đoán chuyên môn thực tế.</p>`;
+  }
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vùng chè — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="content">
+      <div class="page-head">
+        <h1>Quản lý vùng chè &amp; mã vùng trồng</h1>
+        <p>Danh mục số hóa vùng trồng chè toàn tỉnh — mã định danh chuẩn <b>TN-2026-XXXX</b>.</p>
+      </div>
+
+      <div class="grid stats-grid" id="miniStats" style="margin-bottom:18px"></div>
+
+      <div class="toolbar">
+        <div class="search-box"><i class="fa-solid fa-magnifying-glass"></i><input id="q" placeholder="Tìm theo tên, mã vùng, chủ sở hữu…"></div>
+        <select class="select" id="fDistrict"><option value="">Tất cả huyện</option></select>
+        <select class="select" id="fCert"><option value="">Mọi chứng nhận</option><option value="vietgap">VietGAP</option><option value="organic">Organic</option><option value="ocop">OCOP ≥ 3★</option></select>
+        <select class="select" id="sort"><option value="area">Sắp xếp: Diện tích ↓</option><option value="yield">Sản lượng ↓</option><option value="ndvi">NDVI ↓</option><option value="name">Tên A→Z</option></select>
+        <button class="btn btn--primary btn--sm" id="genId"><i class="fa-solid fa-wand-magic-sparkles"></i> Generate ID</button>
+        <span class="count-pill">Hiển thị <b id="cnt">0</b> vùng</span>
+      </div>
+
+      <div class="card">
+        <div class="card__body" style="padding-top:8px">
+          <div class="table-wrap"><table class="data" id="tbl"></table></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>TG.mount('regions', 'Vùng chè', 'Digital tea region registry');</script>
+  <script src="regions.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nhật ký canh tác — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+      <div><h1>Nhật ký số canh tác</h1><p>Nhật ký sản xuất điện tử — chấm điểm đầy đủ, cảnh báo vật tư & thời gian cách ly.</p></div>
+      <button class="btn btn--primary" onclick="addLog()"><i class="fa-solid fa-plus"></i> Thêm hoạt động mẫu</button>
+    </div>
+    <div id="col"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('cultivation', 'Nhật ký canh tác', 'Digital cultivation logbook');</script>
+  <script>
+  const H = TG.h;
+  let engine;
+  (async () => {
+    engine = await TG.collection('#col', {
+      data: 'cultivation_logs', icon: 'book-open',
+      searchPlaceholder: 'Tìm vùng, người thực hiện, hoạt động…',
+      search: ['id', 'regionName', 'performer', 'activity', 'material'],
+      kpis: [
+        { icon: 'book-open', label: 'Tổng bản ghi', calc: (r) => r.length },
+        { icon: 'circle-check', label: 'Đã phê duyệt', calc: (r) => r.filter(x => x.approved).length },
+        { icon: 'triangle-exclamation', label: 'Vật tư vi phạm', calc: (r) => r.filter(x => x.violation).length },
+        { icon: 'clock', label: 'Rủi ro cách ly', calc: (r) => r.filter(x => x.isolationRisk).length },
+      ],
+      filters: [{ key: 'district', label: 'Tất cả huyện' }, { key: 'activity', label: 'Mọi hoạt động' }, { key: 'weather', label: 'Thời tiết' }],
+      sort: [{ key: 'datetime', label: 'Mới nhất', dir: 'desc' }],
+      columns: [
+        { key: 'id', label: 'Mã', cls: 'mono', render: r => r.id },
+        { key: 'activity', label: 'Hoạt động', render: r => `<span class="cell-strong"><i class="fa-solid fa-${r.icon}" style="color:var(--green-600);width:18px"></i> ${r.activity}</span>` },
+        { key: 'regionName', label: 'Vùng trồng', render: r => `${r.regionName}<div class="cell-muted" style="font-size:11px">${r.district}</div>` },
+        { key: 'performer', label: 'Người TH', render: r => r.performer },
+        { key: 'datetime', label: 'Thời gian', cls: 'cell-muted', render: r => r.datetime },
+        { key: 'status', label: 'Trạng thái', render: r => (r.violation ? '<span class="chip red">Vật tư vi phạm</span>' : r.isolationRisk ? '<span class="chip amber">Rủi ro cách ly</span>' : r.approved ? '<span class="chip">Đã duyệt</span>' : '<span class="chip gray">Chờ duyệt</span>') },
+      ],
+      detailTitle: r => r.activity + ' · ' + r.id,
+      detail: r => `
+        <div style="display:flex;gap:14px;flex-wrap:wrap"><img src="${r.photo}" style="width:180px;border-radius:12px;aspect-ratio:4/3;object-fit:cover">
+        <div style="flex:1;min-width:200px">
+          <div class="badges" style="margin-bottom:10px">${r.violation ? '<span class="chip red"><i class="fa-solid fa-ban"></i> Vật tư ngoài danh mục</span>' : '<span class="chip"><i class="fa-solid fa-circle-check"></i> Hợp lệ</span>'}${r.isolationRisk ? '<span class="chip amber"><i class="fa-solid fa-clock"></i> Chưa đủ cách ly</span>' : ''}</div>
+          <div class="kv">
+            <div class="item"><span>Vùng trồng</span><b>${r.regionName}</b></div><div class="item"><span>Huyện</span><b>${r.district}</b></div>
+            <div class="item"><span>Người thực hiện</span><b>${r.performer}</b></div><div class="item"><span>Thời gian</span><b>${r.datetime}</b></div>
+            <div class="item"><span>Vật tư</span><b>${r.material}</b></div><div class="item"><span>Liều lượng</span><b>${r.dose}</b></div>
+            <div class="item"><span>Thiết bị</span><b>${r.device}</b></div><div class="item"><span>Thời tiết</span><b>${r.weather}</b></div>
+            <div class="item"><span>Tọa độ</span><b class="mono">${r.coord}</b></div><div class="item"><span>Người phê duyệt</span><b>${r.approver || 'Chưa duyệt'}</b></div>
+          </div>
+          <div class="item"><span>Ghi chú</span><b>${r.note}</b></div>
+        </div></div>
+        <a class="btn btn--ghost btn--sm" style="margin-top:14px" href="region-profile.html?id=${r.regionId}"><i class="fa-solid fa-folder-open"></i> Hồ sơ vùng trồng</a>`,
+    });
+  })();
+  function addLog() { TG.toast('Đã tạo bản ghi nhật ký mẫu <b class="mono">TN-LOG-2026-00501</b> (Bón phân hữu cơ) — chờ phê duyệt.', 'plus'); }
+  </script>
+</body>
+</html>

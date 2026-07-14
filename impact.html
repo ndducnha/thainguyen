@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Đánh giá hiệu quả — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Đánh giá hiệu quả chuyển đổi số</h1><p>So sánh trước & sau khi triển khai nền tảng. <span class="chip amber"><i class="fa-solid fa-circle-info"></i> Số liệu mô phỏng phục vụ demo</span></p></div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;margin-bottom:18px">
+      <div class="card reveal"><div class="card__head"><h3>Thời gian xử lý (giảm)</h3></div><div class="card__body"><canvas id="chTime" height="200"></canvas></div></div>
+      <div class="card reveal"><div class="card__head"><h3>Tỷ lệ số hóa (tăng)</h3></div><div class="card__body"><canvas id="chDigit" height="200"></canvas></div></div>
+    </div>
+    <div class="card reveal"><div class="card__head"><h3><i class="fa-solid fa-scale-balanced"></i> Bảng so sánh chi tiết</h3></div>
+      <div class="card__body" style="padding-top:6px"><div class="table-wrap"><table class="data" id="tbl"></table></div></div></div>
+  </div></div>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+  <script>TG.mount('impact', 'Đánh giá hiệu quả', 'Impact assessment');</script>
+  <script>
+  const H = TG.h;
+  const ROWS = [
+    { k: 'Thời gian tổng hợp báo cáo', before: '5–7 ngày', after: '~2 giờ', imp: '↓ 95%' },
+    { k: 'Thời gian truy xuất một lô sản phẩm', before: '2–3 ngày', after: '< 5 giây', imp: '↓ 99%' },
+    { k: 'Tỷ lệ hồ sơ giấy', before: '92%', after: '18%', imp: '↓ 80%' },
+    { k: 'Tỷ lệ dữ liệu được cập nhật', before: '34%', after: '87%', imp: '↑ 156%' },
+    { k: 'Tỷ lệ vùng được giám sát', before: '21%', after: '96%', imp: '↑ 357%' },
+    { k: 'Thời gian xử lý cảnh báo', before: '3–5 ngày', after: '~26 giờ', imp: '↓ 68%' },
+    { k: 'Tỷ lệ sản phẩm có truy xuất', before: '12%', after: '78%', imp: '↑ 550%' },
+    { k: 'Tỷ lệ chủ thể tham gia', before: '15%', after: '84%', imp: '↑ 460%' },
+    { k: 'Chi phí kiểm tra hiện trường', before: '100%', after: '52%', imp: '↓ 48%' },
+    { k: 'Giá trị sản phẩm trung bình', before: '100%', after: '134%', imp: '↑ 34%' },
+  ];
+  document.getElementById('tbl').innerHTML = '<thead><tr><th>Chỉ tiêu</th><th>Trước CĐS</th><th>Sau CĐS</th><th>Thay đổi</th></tr></thead><tbody>' +
+    ROWS.map(r => `<tr><td class="cell-strong">${r.k}</td><td class="cell-muted">${r.before}</td><td><b style="color:var(--green-600)">${r.after}</b></td><td><span class="chip ${r.imp.includes('↓') ? '' : ''}">${r.imp}</span></td></tr>`).join('') + '</tbody>';
+  (async () => {
+    TG.applyChartDefaults(); const T = TG.chartTheme();
+    new Chart('chTime', { type: 'bar', data: { labels: ['Tổng hợp BC', 'Truy xuất lô', 'Xử lý cảnh báo', 'Kiểm tra HT'], datasets: [{ label: 'Trước', data: [100, 100, 100, 100], backgroundColor: '#cbd5cd', borderRadius: 6 }, { label: 'Sau', data: [5, 1, 32, 52], backgroundColor: T.green, borderRadius: 6 }] }, options: { plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { grid: { color: T.grid }, title: { display: true, text: '% thời gian/chi phí' } } } } });
+    new Chart('chDigit', { type: 'bar', data: { labels: ['Dữ liệu cập nhật', 'Vùng giám sát', 'SP truy xuất', 'Chủ thể tham gia'], datasets: [{ label: 'Trước', data: [34, 21, 12, 15], backgroundColor: '#cbd5cd', borderRadius: 6 }, { label: 'Sau', data: [87, 96, 78, 84], backgroundColor: T.accent, borderRadius: 6 }] }, options: { plugins: { legend: { position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { grid: { color: T.grid }, max: 100, title: { display: true, text: '%' } } } } });
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiến trúc nền tảng — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+  <style>
+    .arch-layer { border-radius: 18px; padding: 22px; margin-bottom: 18px; border: 1px solid var(--border); position: relative; overflow: hidden; }
+    .arch-layer h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; margin-bottom: 16px; }
+    .arch-layer h3 .n { width: 30px; height: 30px; border-radius: 9px; background: var(--grad); color: #fff; display: grid; place-items: center; font-size: 14px; }
+    .arch-nodes { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 12px; }
+    .arch-node { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px; text-align: center; transition: .2s; }
+    .arch-node:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--green-300); }
+    .arch-node i { font-size: 20px; color: var(--green-600); margin-bottom: 8px; } .arch-node b { font-size: 13px; display: block; }
+    .arch-flow { text-align: center; color: var(--green-500); font-size: 22px; margin: -8px 0; animation: bob 2s infinite; }
+    @keyframes bob { 50% { transform: translateY(6px); } }
+    .l1 { background: linear-gradient(135deg, rgba(132,204,22,.1), transparent); }
+    .l2 { background: linear-gradient(135deg, rgba(22,163,74,.1), transparent); }
+    .l3 { background: linear-gradient(135deg, rgba(14,165,164,.1), transparent); }
+    .l4 { background: linear-gradient(135deg, rgba(59,130,246,.1), transparent); }
+  </style>
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Kiến trúc nền tảng số ngành chè</h1><p>Mô hình 4 lớp: Thu thập dữ liệu → Nền tảng dữ liệu → Ứng dụng → Người dùng.</p></div>
+    <div id="arch"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('architecture', 'Kiến trúc nền tảng', 'Platform architecture');</script>
+  <script>
+  const LAYERS = [
+    { cls: 'l1', n: 1, t: 'Lớp thu thập dữ liệu', nodes: [['Điều tra hiện trường', 'person-walking'], ['Mobile App', 'mobile-screen'], ['GIS', 'map'], ['UAV / Drone', 'helicopter'], ['Vệ tinh', 'satellite'], ['IoT cảm biến', 'satellite-dish'], ['Hệ thống đất đai', 'landmark'], ['HTX & Doanh nghiệp', 'people-group']] },
+    { cls: 'l2', n: 2, t: 'Lớp nền tảng dữ liệu', nodes: [['CSDL không gian', 'database'], ['CSDL thuộc tính', 'table'], ['Master Data', 'sitemap'], ['Bộ mã định danh', 'barcode'], ['Data Lake', 'water'], ['Data Quality', 'shield-check'], ['API Gateway', 'plug']] },
+    { cls: 'l3', n: 3, t: 'Lớp ứng dụng', nodes: [['WebGIS', 'earth-asia'], ['Nhật ký số', 'book'], ['Quản lý chế biến', 'industry'], ['Truy xuất nguồn gốc', 'qrcode'], ['OCOP', 'award'], ['Kiểm tra giám sát', 'clipboard-check'], ['Dashboard IOC', 'gauge-high'], ['AI Assistant', 'robot']] },
+    { cls: 'l4', n: 4, t: 'Lớp người dùng', nodes: [['Cơ quan quản lý', 'building-columns'], ['Chính quyền địa phương', 'building'], ['HTX', 'people-group'], ['Doanh nghiệp', 'building-user'], ['Hộ sản xuất', 'user'], ['Người tiêu dùng', 'basket-shopping']] },
+  ];
+  document.getElementById('arch').innerHTML = LAYERS.map((L, i) => `
+    <div class="arch-layer ${L.cls} reveal" style="transition-delay:${i * 100}ms"><h3><span class="n">${L.n}</span> ${L.t}</h3>
+      <div class="arch-nodes">${L.nodes.map(n => `<div class="arch-node"><i class="fa-solid fa-${n[1]}"></i><b>${n[0]}</b></div>`).join('')}</div></div>
+    ${i < LAYERS.length - 1 ? '<div class="arch-flow"><i class="fa-solid fa-angles-down"></i></div>' : ''}`).join('');
+  TG.reveal();
+  </script>
+</body>
+</html>

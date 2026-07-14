@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trung tâm dữ liệu & API — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Trung tâm dữ liệu & API</h1><p>Data Catalog toàn ngành chè và API documentation giả lập — thử nghiệm endpoint trực tiếp.</p></div>
+    <div class="tabs"><div class="tab active" data-tab="cat">Data Catalog</div><div class="tab" data-tab="api">API Documentation</div></div>
+    <div id="cat"></div>
+    <div id="api" style="display:none"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('data', 'Trung tâm dữ liệu & API', 'Data hub & API');</script>
+  <script>
+  const H = TG.h;
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === t)); document.getElementById('cat').style.display = t.dataset.tab === 'cat' ? '' : 'none'; document.getElementById('api').style.display = t.dataset.tab === 'api' ? '' : 'none'; });
+
+  // ---- Data Catalog ----
+  (async () => {
+    const cat = await TG.api('data_catalog');
+    document.getElementById('cat').innerHTML = `
+      <div class="grid stats-grid" style="margin-bottom:18px">
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-database"></i></div><div class="stat__value">${cat.length}</div><div class="stat__label">Bộ dữ liệu</div></div>
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-layer-group"></i></div><div class="stat__value">${H.n(cat.reduce((s, c) => s + c.count, 0))}</div><div class="stat__label">Tổng bản ghi</div></div>
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-shield-halved"></i></div><div class="stat__value">${Math.round(cat.reduce((s, c) => s + c.quality, 0) / cat.length)}%</div><div class="stat__label">Chất lượng TB</div></div>
+        <div class="stat"><div class="stat__icon"><i class="fa-solid fa-unlock"></i></div><div class="stat__value">${cat.filter(c => c.access === 'Công khai').length}</div><div class="stat__label">Bộ công khai</div></div>
+      </div>
+      <div class="card"><div class="card__body" style="padding-top:8px"><div class="table-wrap"><table class="data">
+        <thead><tr><th>Mã</th><th>Bộ dữ liệu</th><th>Đơn vị quản lý</th><th>Bản ghi</th><th>Trường</th><th>Chất lượng</th><th>Cập nhật</th><th>Quyền</th></tr></thead>
+        <tbody>${cat.map(c => `<tr><td class="mono">${c.id}</td><td class="cell-strong">${c.name}<div class="cell-muted mono" style="font-size:11px">/data/${c.file}.json</div></td><td>${c.owner}</td><td><b>${H.n(c.count)}</b></td><td>${c.fields}</td><td><div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:${c.quality}%"></i></div>${c.quality}%</div></td><td class="cell-muted">${c.updated}</td><td><span class="chip ${c.access === 'Công khai' ? '' : c.access === 'Hạn chế' ? 'red' : 'gray'}">${c.access}</span></td></tr>`).join('')}</tbody>
+      </table></div></div></div>`;
+  })();
+
+  // ---- API docs ----
+  const EP = {
+    '/api/v1/tea-regions': 'tea_regions', '/api/v1/tea-regions/{id}': 'tea_regions', '/api/v1/actors': 'actors',
+    '/api/v1/farms': 'smart_farms', '/api/v1/cultivation-logs': 'cultivation_logs', '/api/v1/harvest-lots': 'harvest_lots',
+    '/api/v1/material-lots': 'material_lots', '/api/v1/processing-batches': 'batches', '/api/v1/products': 'products',
+    '/api/v1/trace/{code}': 'traceability', '/api/v1/iot/sensors': 'sensors', '/api/v1/alerts': 'alerts', '/api/v1/inspections': 'inspections',
+  };
+  const ICON = { 'tea-regions': 'draw-polygon', actors: 'users', farms: 'microchip', 'cultivation-logs': 'book', 'harvest-lots': 'wheat-awn', 'material-lots': 'boxes-stacked', 'processing-batches': 'industry', products: 'mug-hot', trace: 'qrcode', sensors: 'satellite-dish', alerts: 'triangle-exclamation', inspections: 'clipboard-check' };
+  document.getElementById('api').innerHTML = `<div class="api-layout">
+    <div class="card"><div class="card__body api-list" id="epList" style="padding:10px"></div></div>
+    <div>
+      <div class="card" style="margin-bottom:14px"><div class="card__body" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span class="chip" style="font-weight:800">GET</span><code class="mono" id="curUrl" style="font-size:14px"></code><span class="chip" id="status">200 OK</span><span class="count-pill" id="meta"></span>
+        <button class="btn btn--primary btn--sm" id="tryBtn"><i class="fa-solid fa-play"></i> Try it</button>
+      </div></div>
+      <div class="code-view"><div class="code-view__bar"><span class="dot" style="background:#ff5f56"></span><span class="dot" style="background:#ffbd2e"></span><span class="dot" style="background:#27c93f"></span><span style="color:#9db3a7;font-size:12px;margin-left:8px">response.json</span></div><pre id="json"></pre></div>
+    </div></div>`;
+  const keys = Object.keys(EP);
+  document.getElementById('epList').innerHTML = keys.map((u, i) => { const seg = u.split('/')[3]; return `<div class="ep ${i === 0 ? 'active' : ''}" data-url="${u}"><span class="method">GET</span><i class="fa-solid fa-${ICON[seg] || 'circle'}" style="color:var(--green-600)"></i><code>${u.replace('/api/v1', '')}</code></div>`; }).join('');
+  function hl(obj, limit) { const arr = Array.isArray(obj); let data = arr ? obj.slice(0, limit) : obj; let s = JSON.stringify(data, null, 2).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/"([^"]+)":/g, '<span class="k">"$1"</span>:').replace(/: "([^"]*)"/g, ': <span class="s">"$1"</span>').replace(/: (-?\d+\.?\d*)/g, ': <span class="n">$1</span>').replace(/: (true|false|null)/g, ': <span class="b">$1</span>'); if (arr && obj.length > limit) s += `\n\n<span class="b">// … ${obj.length - limit} bản ghi khác (tổng ${obj.length})</span>`; return s; }
+  let raw;
+  async function load(url) {
+    document.getElementById('curUrl').textContent = url; document.getElementById('status').textContent = '…';
+    document.getElementById('json').innerHTML = '<span class="b">// đang tải…</span>';
+    const t0 = performance.now(); let data = await TG.api(EP[url]);
+    if (/\{id\}|\{code\}/.test(url)) data = Array.isArray(data) ? data[0] : data;
+    raw = data; const ms = Math.max(3, Math.round(performance.now() - t0));
+    document.getElementById('status').textContent = '200 OK'; document.getElementById('status').className = 'chip';
+    document.getElementById('meta').innerHTML = `${Array.isArray(data) ? data.length + ' bản ghi' : 'object'} · ${ms} ms · <b>${(JSON.stringify(data).length / 1024).toFixed(1)} KB</b>`;
+    document.getElementById('json').innerHTML = hl(data, 3);
+  }
+  document.getElementById('epList').addEventListener('click', e => { const ep = e.target.closest('.ep'); if (!ep) return; document.querySelectorAll('#epList .ep').forEach(x => x.classList.remove('active')); ep.classList.add('active'); load(ep.dataset.url); });
+  document.getElementById('tryBtn').addEventListener('click', () => TG.toast('Đã gọi endpoint <b class="mono">' + document.getElementById('curUrl').textContent + '</b> → 200 OK', 'play'));
+  load(keys[0]);
+  </script>
+</body>
+</html>

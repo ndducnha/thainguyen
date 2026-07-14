@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kênh phản ánh — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+      <div><h1>Kênh tiếp nhận phản ánh</h1><p>Quy trình: Tiếp nhận → Phân loại → Phân công → Xử lý → Phản hồi → Đóng.</p></div>
+      <button class="btn btn--primary" onclick="TG.toast('Đã tiếp nhận phản ánh mới <b class=mono>TN-FB-2026-00031</b>','comment')"><i class="fa-solid fa-plus"></i> Gửi phản ánh</button>
+    </div>
+    <div id="col"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('feedback', 'Kênh phản ánh', 'Feedback channel');</script>
+  <script>
+  const H = TG.h;
+  TG.collection('#col', {
+    data: 'feedback', icon: 'comments', searchPlaceholder: 'Tìm nội dung, nguồn, địa điểm…',
+    search: ['id', 'desc', 'source', 'location', 'type'],
+    kpis: [
+      { icon: 'comments', label: 'Tổng phản ánh', calc: r => r.length },
+      { icon: 'hourglass-half', label: 'Đang xử lý', calc: r => r.filter(x => !/Đã đóng|Đã phản hồi/.test(x.status)).length },
+      { icon: 'reply', label: 'Đã phản hồi', calc: r => r.filter(x => /Đã phản hồi|Đã đóng/.test(x.status)).length },
+      { icon: 'users', label: 'Nguồn phản ánh', calc: r => new Set(r.map(x => x.source)).size },
+    ],
+    filters: [{ key: 'source', label: 'Nguồn' }, { key: 'type', label: 'Loại vấn đề' }, { key: 'status', label: 'Trạng thái' }],
+    sort: [{ key: 'date', label: 'Mới nhất', dir: 'desc' }],
+    columns: [
+      { key: 'id', label: 'Mã', cls: 'mono', render: r => r.id },
+      { key: 'type', label: 'Vấn đề', render: r => `${r.type}<div class="cell-muted" style="font-size:11px">${r.desc.slice(0, 42)}…</div>` },
+      { key: 'source', label: 'Nguồn', render: r => `<span class="chip gray">${r.source}</span>` },
+      { key: 'location', label: 'Địa điểm', render: r => r.location },
+      { key: 'date', label: 'Ngày', cls: 'cell-muted', render: r => r.date },
+      { key: 'status', label: 'Trạng thái', render: r => H.statusChip(r.status) },
+    ],
+    detailTitle: r => 'Phản ánh ' + r.id,
+    detail: r => `
+      <div class="flow" style="margin-bottom:16px">
+        ${['Tiếp nhận', 'Phân loại', 'Phân công', 'Xử lý', 'Phản hồi', 'Đóng'].map((s, i) => { const idx = ['Tiếp nhận', 'Phân loại', 'Đang xử lý', 'Đang xử lý', 'Đã phản hồi', 'Đã đóng'].indexOf(r.status); return `<div class="flow-step ${i <= (idx < 0 ? 0 : idx) ? 'done' : ''}"><div class="flow-ic"><i class="fa-solid fa-${['inbox', 'tags', 'user-plus', 'gears', 'reply', 'circle-check'][i]}"></i></div><b>${s}</b></div>`; }).join('')}
+      </div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap"><img src="${r.photo}" style="width:170px;border-radius:12px;aspect-ratio:4/3;object-fit:cover">
+      <div style="flex:1;min-width:200px"><div class="kv">
+        <div class="item"><span>Nguồn</span><b>${r.source}</b></div><div class="item"><span>Loại vấn đề</span><b>${r.type}</b></div>
+        <div class="item"><span>Địa điểm</span><b>${r.location}</b></div><div class="item"><span>Người tiếp nhận</span><b>${r.receiver}</b></div>
+      </div><div class="item"><span>Mô tả</span><b style="font-weight:500">${r.desc}</b></div>
+      ${r.result ? `<div class="item"><span>Kết quả xử lý</span><b style="color:var(--green-600)">${r.result}</b></div>` : ''}</div></div>
+      <button class="btn btn--primary btn--sm" style="margin-top:14px" onclick="TG.toast('Đã gửi phản hồi &amp; đóng phản ánh ${r.id}','reply')"><i class="fa-solid fa-reply"></i> Phản hồi &amp; đóng</button>`,
+  });
+  </script>
+</body>
+</html>

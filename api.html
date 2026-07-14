@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>API Demo — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="content">
+      <div class="page-head"><h1>API Demo — Fake REST</h1><p>Các endpoint mô phỏng đọc trực tiếp từ tệp JSON tĩnh trong thư mục <span class="mono">/data</span> — không cần backend.</p></div>
+      <div class="api-layout">
+        <div class="card"><div class="card__body api-list" id="epList" style="padding:10px"></div></div>
+        <div>
+          <div class="card" style="margin-bottom:14px"><div class="card__body" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <span class="chip" style="font-weight:800">GET</span>
+            <code class="mono" id="curUrl" style="font-size:14px">/api/tea-regions</code>
+            <span class="chip gray" id="status">200 OK</span>
+            <span class="count-pill" id="meta"></span>
+            <button class="btn btn--ghost btn--sm" id="copyBtn"><i class="fa-solid fa-copy"></i> Copy</button>
+          </div></div>
+          <div class="code-view">
+            <div class="code-view__bar"><span class="dot" style="background:#ff5f56"></span><span class="dot" style="background:#ffbd2e"></span><span class="dot" style="background:#27c93f"></span><span style="color:#9db3a7;font-size:12px;margin-left:8px">response.json</span></div>
+            <pre id="json"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="app.js"></script>
+  <script>TG.mount('api', 'API Demo', 'Fake REST endpoints');</script>
+  <script src="api.js"></script>
+</body>
+</html>

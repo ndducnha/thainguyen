@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lô & mẻ sản xuất — Thái Nguyên TeaGIS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍃</text></svg>" />
+</head>
+<body>
+  <div class="app" id="app"><div class="content">
+    <div class="page-head"><h1>Hồ sơ mẻ điện tử</h1><p>Mỗi mẻ chế biến liên kết lô nguyên liệu đầu vào — thông số từng công đoạn, kiểm nghiệm & phê duyệt.</p></div>
+    <div id="col"></div>
+  </div></div>
+  <script src="app.js"></script>
+  <script>TG.mount('batches', 'Lô & mẻ sản xuất', 'Electronic batch records');</script>
+  <script>
+  const H = TG.h;
+  (async () => {
+    await TG.collection('#col', {
+      data: 'batches', icon: 'boxes-stacked', searchPlaceholder: 'Tìm mã mẻ, cơ sở, sản phẩm…',
+      search: ['id', 'processorName', 'product', 'manager'],
+      kpis: [
+        { icon: 'boxes-stacked', label: 'Tổng số mẻ', calc: r => r.length },
+        { icon: 'circle-check', label: 'Đạt & phê duyệt', calc: r => r.filter(x => x.approved).length },
+        { icon: 'lock', label: 'Đang tạm giữ', calc: r => r.filter(x => x.held).length },
+        { icon: 'percent', label: 'Hao hụt TB (%)', calc: r => Math.round(r.reduce((s, x) => s + x.loss, 0) / r.length), d: 0 },
+      ],
+      filters: [{ key: 'processorName', label: 'Cơ sở chế biến' }, { key: 'qcStatus', label: 'Kết quả KN' }, { key: 'shift', label: 'Ca' }],
+      sort: [{ key: 'qtyOut', label: 'Sản lượng ra ↓', dir: 'desc' }],
+      columns: [
+        { key: 'id', label: 'Mã mẻ', cls: 'mono', render: r => r.id },
+        { key: 'product', label: 'Sản phẩm', render: r => `${r.product}<div class="cell-muted" style="font-size:11px">${r.processorName}</div>` },
+        { key: 'date', label: 'Ngày SX', cls: 'cell-muted', render: r => r.date },
+        { key: 'qtyOut', label: 'Vào → Ra', render: r => `${H.n(r.qtyIn)} → <b>${H.n(r.qtyOut)}</b> kg` },
+        { key: 'loss', label: 'Hao hụt', render: r => r.loss + '%' },
+        { key: 'qcStatus', label: 'Kiểm nghiệm', render: r => H.statusChip(r.qcStatus) + (r.held ? ' <span class="chip red">Tạm giữ</span>' : '') },
+      ],
+      detailTitle: r => 'Mẻ chế biến ' + r.id,
+      detailWidth: 680,
+      detail: r => `
+        <div class="badges" style="margin-bottom:14px">${H.statusChip(r.qcStatus)}${r.held ? '<span class="chip red"><i class="fa-solid fa-lock"></i> Tạm giữ chờ xử lý</span>' : '<span class="chip"><i class="fa-solid fa-circle-check"></i> Đã phê duyệt</span>'}<span class="chip gray">${r.shift}</span></div>
+        <div class="kv" style="margin-bottom:14px">
+          <div class="item"><span>Cơ sở chế biến</span><b>${r.processorName}</b></div><div class="item"><span>Sản phẩm</span><b>${r.product}</b></div>
+          <div class="item"><span>KL đầu vào</span><b>${H.n(r.qtyIn)} kg</b></div><div class="item"><span>KL đầu ra</span><b>${H.n(r.qtyOut)} kg</b></div>
+          <div class="item"><span>Tỷ lệ hao hụt</span><b>${r.loss}%</b></div><div class="item"><span>Phụ trách</span><b>${r.manager}</b></div>
+          <div class="item"><span>Lô nguyên liệu</span><b class="mono" style="font-size:11px">${r.materialLotIds.join(', ')}</b></div><div class="item"><span>Sản phẩm cuối</span><b>${r.productId || '—'}</b></div>
+        </div>
+        <h4 style="font-size:14px;margin-bottom:10px"><i class="fa-solid fa-diagram-project" style="color:var(--green-600)"></i> Quy trình chế biến</h4>
+        <div class="table-wrap"><table class="data"><thead><tr><th>Công đoạn</th><th>Bắt đầu</th><th>Kết thúc</th><th>Người VH</th><th>Nhiệt độ</th><th>Độ ẩm</th></tr></thead><tbody>
+          ${r.steps.map(s => `<tr><td class="cell-strong">${s.step}</td><td>${s.start}</td><td>${s.end}</td><td>${s.operator}</td><td>${s.temp}°C</td><td>${s.humidity}%</td></tr>`).join('')}
+        </tbody></table></div>
+        <div style="display:flex;gap:8px;margin-top:14px">
+          <a class="btn btn--primary btn--sm" href="genealogy.html?batch=${r.id}"><i class="fa-solid fa-sitemap"></i> Truy xuất chuỗi</a>
+          ${r.held ? `<button class="btn btn--ghost btn--sm" onclick="TG.confirm('Giải phóng mẻ ${r.id} sau khi kiểm nghiệm lại?',()=>TG.toast('Đã giải phóng mẻ ${r.id}','unlock'))"><i class="fa-solid fa-unlock"></i> Giải phóng</button>` : ''}
+        </div>`,
+    });
+  })();
+  </script>
+</body>
+</html>
